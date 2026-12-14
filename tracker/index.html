@@ -390,130 +390,24 @@ let state = null;
 const ui = { page: 'loading', sectionId: null, q: '', group: {}, filter: {}, sort: {}, habitDate: today(), chartTable: false, note: '' };
 let ctx = null;
 
-/* ---------- Storage: your Claude account (db) or this browser (localStorage) ---------- */
-let mode = 'pending';
-let col = null, ready = false, fatal = null, syncError = false, pendingRender = false;
-let desired = new Map(), persisted = new Map();
-const dirty = new Set(), inflight = new Set();
-
-function toDocs(st) {
-  const m = new Map();
-  m.set('meta', stable({ v: 2, settings: st.settings || {}, order: st.sections.map(s => s.id) }));
-  st.sections.forEach(sec => {
-    const { items, log, ...cfg } = sec;
-    m.set('s-' + sec.id, stable(cfg));
-    if (sec.type === 'tracker') (items || []).forEach(it => m.set('i-' + it.id, stable({ sec: sec.id, item: it })));
-    if (sec.type === 'habits') {
-      const months = {};
-      Object.entries(log || {}).forEach(([d, v]) => { (months[d.slice(0, 7)] = months[d.slice(0, 7)] || {})[d] = v; });
-      Object.entries(months).forEach(([mo, days]) => m.set('h-' + sec.id + '-' + mo, stable({ sec: sec.id, month: mo, days })));
-    }
-  });
-  return m;
-}
-function fromDocs(m) {
-  let meta = { settings: {}, order: [] };
-  const secs = {}, items = [], logs = [];
-  for (const [id, s] of m) {
-    const d = JSON.parse(s);
-    if (id === 'meta') meta = d;
-    else if (id.startsWith('s-')) secs[d.id] = { ...d };
-    else if (id.startsWith('i-')) items.push(d);
-    else if (id.startsWith('h-')) logs.push(d);
-  }
-  Object.values(secs).forEach(s => { if (s.type === 'tracker') s.items = []; else s.log = {}; });
-  items.forEach(d => { const s = secs[d.sec]; if (s && s.items) s.items.push(d.item); });
-  logs.forEach(d => { const s = secs[d.sec]; if (s && s.log) Object.assign(s.log, d.days); });
-  Object.values(secs).forEach(s => { if (s.items) s.items.sort((a, b) => (a.created || '').localeCompare(b.created || '')); });
-  const order = (meta.order || []).filter(id => secs[id]);
-  Object.keys(secs).forEach(id => { if (!order.includes(id)) order.push(id); });
-  return { version: 2, settings: meta.settings || {}, sections: order.map(id => secs[id]) };
-}
+/* ---------- Storage: this browser only (localStorage) ---------- */
+let mode = 'local', canStore = true, pendingRender = false;
 function save() {
-  if (mode === 'local') {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('Could not save in this browser. Download a backup.'); }
-    return;
-  }
-  if (mode !== 'db' || !ready || !state) return;
-  desired = toDocs(state);
-  for (const [id, s] of desired) if (persisted.get(id) !== s) dirty.add(id);
-  for (const id of persisted.keys()) if (!desired.has(id)) dirty.add(id);
-  pump();
-}
-function pump() {
-  for (const id of [...dirty]) {
-    if (inflight.size >= 3) break;
-    if (inflight.has(id)) continue;
-    dirty.delete(id); inflight.add(id);
-    writeOne(id).finally(() => { inflight.delete(id); pump(); });
-  }
-  syncBadge();
-}
-async function writeOne(id) {
-  const s = desired.get(id);
-  if (s === persisted.get(id)) return;
-  const ref = col.doc(id);
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      if (s === undefined) { await ref.delete(); persisted.delete(id); }
-      else { await ref.set(JSON.parse(s)); persisted.set(id, s); }
-      return;
-    } catch (e) {
-      if (e && e.code === 'unavailable' && attempt === 0) { await sleep(400 + Math.random() * 800); continue; }
-      toast(e && e.code === 'quota_exceeded' ? 'Storage is full. Delete some old entries, then try again.' : 'A change could not be saved. Check your connection.');
-      syncError = true; return;
-    }
-  }
+  if (!canStore) return;
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch (e) { canStore = false; toast('This browser is not keeping your changes. Download a backup.'); render(); }
 }
 function syncBadge() {
   const el = $('#sync'); if (!el) return;
-  let cls = '', txt;
-  if (mode === 'local') txt = 'Saved in this browser only';
-  else if (fatal) { cls = 'bad'; txt = 'Not connected'; }
-  else if (!ready) { cls = 'busy'; txt = 'Connecting…'; }
-  else if (dirty.size || inflight.size) { cls = 'busy'; txt = 'Saving…'; }
-  else if (syncError) { cls = 'bad'; txt = 'Some changes not saved'; }
-  else txt = 'Synced to your account';
-  el.className = 'sync ' + cls; el.querySelector('span').textContent = txt;
+  el.className = 'sync ' + (canStore ? '' : 'bad');
+  el.querySelector('span').textContent = canStore ? 'Saved in this browser only' : 'Not being saved here';
 }
-function startLocal() {
-  mode = 'local';
-  try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
+function boot() {
+  try { localStorage.setItem(KEY + '-test', '1'); localStorage.removeItem(KEY + '-test'); } catch (e) { canStore = false; }
+  try { state = canStore ? JSON.parse(localStorage.getItem(KEY)) : null; } catch (e) { state = null; }
   if (!state || !Array.isArray(state.sections)) state = defaults();
   state.settings = state.settings || {};
-  ready = true; ui.page = 'dashboard'; render();
-}
-async function boot() {
-  render();
-  if (!window.claude || typeof window.claude.use !== 'function') { startLocal(); return; }
-  const timer = setTimeout(() => { if (!ready) { ui.note = 'Your saved data cannot be reached yet. It will appear as soon as the connection comes back.'; render(); } }, 10000);
-  let db = null, user = null, id = null;
-  try { [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); } catch (e) {}
-  try { id = user ? await user.id() : null; } catch (e) { id = null; }
-  if (!db || !id) { clearTimeout(timer); startLocal(); return; }
-  mode = 'db';
-  try { col = db.collection('data/users/' + id); } catch (e) { clearTimeout(timer); startLocal(); return; }
-  col.onSnapshot(snap => {
-    const remote = new Map();
-    snap.docs.forEach(d => { if (d.exists) remote.set(d.id, stable(d.data())); });
-    if (!ready && snap.metadata.fromCache) return;
-    clearTimeout(timer); ui.note = '';
-    if (!ready) {
-      ready = true; persisted = remote;
-      if (!remote.size) { ui.page = 'welcome'; render(); return; }
-      state = fromDocs(remote); desired = new Map(remote);
-      ui.page = 'dashboard'; render(); return;
-    }
-    persisted = remote;
-    const merged = new Map(remote);
-    for (const k of [...dirty, ...inflight]) { if (desired.has(k)) merged.set(k, desired.get(k)); else merged.delete(k); }
-    let same = merged.size === desired.size;
-    if (same) for (const [k, v] of merged) if (desired.get(k) !== v) { same = false; break; }
-    if (same) { syncBadge(); return; }
-    desired = merged;
-    if (!merged.size) { state = null; ui.page = 'welcome'; } else state = fromDocs(merged);
-    if ($('#modal-root').innerHTML) pendingRender = true; else render();
-  }, err => { clearTimeout(timer); fatal = err; ui.note = ''; render(); });
+  ui.page = 'dashboard'; render();
 }
 
 /* ---------- Helpers on state ---------- */
@@ -570,7 +464,6 @@ function renderNav() {
 function render() {
   renderNav(); syncBadge();
   const m = $('#main');
-  if (fatal && !state) { m.innerHTML = splash('Your tracker could not connect', 'Your saved data could not be reached in this view. Close the page and open it again in a moment.'); return; }
   if (ui.page === 'welcome') {
     m.innerHTML = splash('Welcome to your progress tracker', 'Start with five sections: consultant jobs, job applications, jobs abroad, PhD options, and health and hobbies. You can rename or change anything later. Your data stays private to you and syncs across your devices.',
       `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn pri" data-act="welcome-start">Set up my tracker</button><button class="btn" data-act="import-json">Restore from a backup</button></div>`);
@@ -649,8 +542,8 @@ function renderDashboard() {
   else if (hTotal && hDone === hTotal) headline = 'Every habit done today';
   else headline = 'Add your first application and start the climb';
   const lb = state.settings.lastBackup;
-  const notice = mode === 'local' && all.length && (!lb || diffDays(lb.slice(0, 10), today()) > 14)
-    ? `<div class="notice"><span>This copy is saved in this browser only. ${lb ? 'Last backup ' + fmtDate(lb.slice(0, 10)) + '.' : 'No backup yet.'}</span><span class="spacer"></span><button class="btn sm" data-act="export-json">Back up now</button></div>` : '';
+  const notice = !canStore ? `<div class="notice"><span>This browser is not keeping your data, so changes will be lost when you close the page. Download a backup before you leave.</span><span class="spacer"></span><button class="btn sm" data-act="export-json">Download backup</button></div>` : all.length && (!lb || diffDays(lb.slice(0, 10), today()) > 14)
+    ? `<div class="notice"><span>Your data lives only in this browser. ${lb ? 'Last backup ' + fmtDate(lb.slice(0, 10)) + '.' : 'No backup yet.'}</span><span class="spacer"></span><button class="btn sm" data-act="export-json">Back up now</button></div>` : '';
   const cards = state.sections.map(s => {
     if (s.type === 'habits') {
       return `<button class="card sc" style="--c:${esc(s.color)}" data-act="go" data-page="section" data-id="${esc(s.id)}">
@@ -1085,7 +978,7 @@ function openSettings() {
           <button class="btn sm" data-act="sec-settings-from" data-id="${esc(s.id)}">Customize</button></div></div>`).join('')}
       </div><button class="btn" style="margin-top:10px" data-act="add-section">+ Add section</button></div>
       <div><div style="font-weight:700;margin-bottom:6px">Your data</div>
-        <p class="small">${mode === 'db' ? 'Saved to your Claude account, private to you, and synced to every device where you open this page.' : 'This copy is saved in this browser only.'} A backup file is a good extra copy. Last backup: ${lb ? fmtDate(lb.slice(0, 10)) : 'never'}.</p>
+        <p class="small">Your data is saved only in this browser on this device. Nothing is sent to Claude or anywhere else. To move it to another device, download a backup here and restore it there. Last backup: ${lb ? fmtDate(lb.slice(0, 10)) : 'never'}.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
           <button class="btn pri" data-act="export-json">Download backup</button>
           <button class="btn" data-act="import-json">Restore from backup</button>
