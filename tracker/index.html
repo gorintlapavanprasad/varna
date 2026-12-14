@@ -1,428 +1,529 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Progress Tracker</title>
+<title>Progress tracker</title>
+<meta name="claude:search" content="A personal progress tracker for job hunting, PhD applications and daily habits. Each section has a table and a drag-and-drop board of entries with statuses, deadlines and notes, and a habit page with progress rings and streaks. It opens on a dashboard with a mountain-trail illustration whose flags show each section's active count. Similar to a job application tracker, kanban board or habit tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 :root {
   color-scheme: light;
-  --bg: #f6f7f9;
-  --surface: #ffffff;
-  --surface-2: #f1f3f5;
-  --surface-3: #e6e9ed;
-  --border: #e3e6ea;
-  --text: #191919;
-  --text-2: #666666;
-  --accent: #257de0;
-  --accent-soft: #e8f1fc;
-  --critical: #c92a2a;
-  --critical-soft: #fdecec;
-  --warning: #9a5b00;
-  --warning-soft: #fff4dc;
-  --good: #0a7d1c;
-  --good-soft: #e5f5e8;
-  --shadow: 0 1px 2px rgba(0,0,0,.05), 0 2px 8px rgba(0,0,0,.04);
-  --radius: 10px;
+  --bg: #f6f6f1; --card: #ffffff; --soft: #eff0ea; --soft2: #e4e6dd; --line: #e2e4db;
+  --ink: #13201a; --ink2: #56625b;
+  --hero: #0f3d2e; --hero2: #2b7a5a; --mint: #b8f5d0;
+  --accent: #e8552d; --accent-ink: #ffffff;
+  --crit: #b42318; --crit-bg: #fdecea; --warn: #8a5300; --warn-bg: #fff1d1; --good: #15803d; --good-bg: #e3f5e8;
+  --shadow: 0 1px 2px rgba(20,32,26,.06), 0 6px 20px rgba(20,32,26,.06);
+  --r: 16px;
+  --head: "Space Grotesk", "Inter", system-ui, sans-serif;
 }
-:root[data-theme="dark"] {
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    color-scheme: dark;
+    --bg: #0d1210; --card: #161d1a; --soft: #1d2521; --soft2: #27312c; --line: #27312c;
+    --ink: #eef3ef; --ink2: #9aa69f; --hero: #0a281e; --hero2: #1c5a42;
+    --accent: #ff7a52; --crit: #ff8a80; --crit-bg: #3b1d1a; --warn: #f5b84a; --warn-bg: #3a2e14; --good: #5ee08c; --good-bg: #163021;
+    --shadow: none;
+  }
+}
+:root[data-theme=dark] {
   color-scheme: dark;
-  --bg: #111214;
-  --surface: #191919;
-  --surface-2: #222326;
-  --surface-3: #2e3035;
-  --border: #2e3035;
-  --text: #efefef;
-  --text-2: #9c9c9c;
-  --accent: #338ced;
-  --accent-soft: #1b2a3d;
-  --critical: #eb6263;
-  --critical-soft: #3a1f20;
-  --warning: #e0a030;
-  --warning-soft: #3a2e15;
-  --good: #2bbf45;
-  --good-soft: #17301c;
+  --bg: #0d1210; --card: #161d1a; --soft: #1d2521; --soft2: #27312c; --line: #27312c;
+  --ink: #eef3ef; --ink2: #9aa69f; --hero: #0a281e; --hero2: #1c5a42;
+  --accent: #ff7a52; --crit: #ff8a80; --crit-bg: #3b1d1a; --warn: #f5b84a; --warn-bg: #3a2e14; --good: #5ee08c; --good-bg: #163021;
   --shadow: none;
 }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 14px; line-height: 1.45; color: var(--text); background: var(--bg);
-}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x: clip; }
 button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--accent); }
-.app { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+h1, h2, h3 { font-family: var(--head); line-height: 1.1; margin: 0; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
-/* Sidebar */
-.sidebar {
-  background: var(--surface); border-right: 1px solid var(--border);
-  display: flex; flex-direction: column; gap: 12px; padding: 16px 12px;
-  position: sticky; top: 0; height: 100vh;
-}
-.brand { font-weight: 700; font-size: 16px; padding: 0 8px; display: flex; justify-content: space-between; align-items: center; }
-.nav { display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
-.nav button {
-  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
-  background: none; border: 0; padding: 8px 10px; border-radius: 8px; cursor: pointer; color: var(--text);
-}
-.nav button:hover { background: var(--surface-2); }
-.nav button.active { background: var(--accent-soft); font-weight: 600; }
-.nav .count { margin-left: auto; color: var(--text-2); font-size: 12px; }
-.dot { width: 10px; height: 10px; border-radius: 50%; flex: none; display: inline-block; }
-.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 6px; }
+/* Shell */
+.app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.side { background: var(--card); border-right: 1px solid var(--line); padding: 18px 14px; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 0; height: 100vh; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 18px var(--head); padding: 0 6px; }
+.brand svg { flex: none; }
+.nav { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; }
+.nav button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; text-align: left; background: none; border: 0; padding: 8px 12px; border-radius: 12px; cursor: pointer; font-weight: 500; }
+.nav button:hover { background: var(--soft); }
+.nav button.on { background: color-mix(in srgb, var(--c, var(--ink)) 14%, var(--card)); font-weight: 700; }
+.nav .n { margin-left: auto; font-size: 13px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.dot { width: 12px; height: 12px; border-radius: 4px; flex: none; display: inline-block; background: var(--c); }
+.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.sync { font-size: 13px; color: var(--ink2); display: flex; align-items: center; gap: 6px; padding: 0 6px; }
+.sync i { width: 8px; height: 8px; border-radius: 50%; background: var(--good); flex: none; }
+.sync.busy i { background: var(--warn); }
+.sync.bad i { background: var(--crit); }
+main { min-width: 0; padding-bottom: 64px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 max(3vw, 16px); }
 
 /* Controls */
-.input, select.input, textarea.input {
-  width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px;
-  background: var(--surface); outline: none;
-}
-.input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-textarea.input { resize: vertical; min-height: 70px; }
-.btn {
-  display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px;
-  border: 1px solid var(--border); background: var(--surface); cursor: pointer; white-space: nowrap;
-}
-.btn:hover { background: var(--surface-2); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.btn.primary:hover { filter: brightness(1.07); }
-.btn.danger { color: var(--critical); }
-.btn.small { padding: 4px 8px; font-size: 12px; }
+.input { width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); font-size: 16px; }
+.input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent); }
+textarea.input { resize: vertical; min-height: 90px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 8px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); cursor: pointer; font-weight: 600; white-space: nowrap; }
+.btn:hover { background: var(--soft); }
+.btn.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.pri:hover { filter: brightness(1.06); }
+.btn.dang { color: var(--crit); }
+.btn.dang-solid { background: var(--crit); border-color: var(--crit); color: #fff; }
+.btn.sm { min-height: 36px; padding: 4px 10px; font-size: 14px; }
 .btn.ghost { border-color: transparent; background: none; }
-.btn.ghost:hover { background: var(--surface-2); }
-.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
-.seg button { border: 0; background: var(--surface); padding: 6px 12px; cursor: pointer; }
-.seg button.on { background: var(--accent-soft); font-weight: 600; }
-.seg button + button { border-left: 1px solid var(--border); }
-
-/* Main */
-main { padding: 24px 28px 60px; min-width: 0; }
-.page-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
-.page-head h1 { font-size: 22px; margin: 0; display: flex; align-items: center; gap: 10px; }
-.page-head .sub { color: var(--text-2); }
+.btn.ghost:hover { background: var(--soft); }
+.btn[disabled] { opacity: .4; cursor: default; }
+.seg { display: inline-flex; background: var(--soft); border-radius: 12px; padding: 3px; }
+.seg button { border: 0; background: none; min-height: 38px; padding: 6px 14px; border-radius: 9px; cursor: pointer; font-weight: 600; color: var(--ink2); }
+.seg button.on { background: var(--card); color: var(--ink); box-shadow: var(--shadow); }
 .spacer { flex: 1; }
-.toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
-.toolbar .input { width: auto; min-width: 180px; }
-.tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-.tab {
-  border: 1px solid var(--border); background: var(--surface); padding: 5px 12px;
-  border-radius: 999px; cursor: pointer;
-}
-.tab.on { background: var(--text); color: var(--surface); border-color: var(--text); }
-.tab .n { color: inherit; opacity: .6; margin-left: 4px; font-size: 12px; }
+.muted { color: var(--ink2); }
+.small { font-size: 13px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); }
+.pad { padding: 20px; }
+.card h3 { font-size: 18px; margin-bottom: 14px; }
 
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
-.card-pad { padding: 16px; }
-.card h3 { margin: 0 0 10px; font-size: 14px; }
-.muted { color: var(--text-2); }
-.small { font-size: 12px; }
+/* Hero */
+.hero { background: linear-gradient(180deg, var(--hero), var(--hero2)); color: #fff; }
+.hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 24px; align-items: center; padding-top: 28px; padding-bottom: 28px; }
+.hero .greet { color: var(--mint); font-weight: 600; }
+.hero h1 { font-size: clamp(32px, 4.4vw, 50px); line-height: 1.05; margin: 8px 0 22px; color: #fff; }
+.hero .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.hero .stat { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 14px; padding: 12px 14px; }
+.hero .stat b { display: block; font: 700 32px/1.1 var(--head); color: var(--mint); font-variant-numeric: tabular-nums; }
+.hero .stat span { font-size: 13px; color: rgba(255,255,255,.85); }
+.hero .stat.alert b { color: #ffb4a1; }
+.hero svg { width: 100%; height: auto; display: block; }
+.hero .flag { cursor: pointer; }
+.hero .flag:hover .pen { stroke-width: 3; }
+
+/* Section band */
+.band { background: var(--c); color: #fff; }
+.band .wrap { padding-top: 28px; padding-bottom: 22px; }
+.band .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.band h1 { font-size: clamp(30px, 4vw, 44px); color: #fff; }
+.band .btn { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.28); color: #fff; }
+.band .btn:hover { background: rgba(255,255,255,.24); }
+.band .btn.pri { background: #fff; color: var(--c); border-color: #fff; }
+.steps { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.step { display: flex; flex-direction: column; align-items: flex-start; min-width: 92px; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.24); background: rgba(255,255,255,.08); color: #fff; cursor: pointer; text-align: left; }
+.step b { font: 700 26px/1.1 var(--head); font-variant-numeric: tabular-nums; }
+.step span { font-size: 13px; opacity: .92; }
+.step.closed { opacity: .7; }
+.step.on { background: #fff; color: var(--c); opacity: 1; }
+.step:hover { background: rgba(255,255,255,.18); }
+.step.on:hover { background: #fff; }
 
 /* Dashboard */
-.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.tile { padding: 14px 16px; }
-.tile .label { color: var(--text-2); font-size: 12px; }
-.tile .value { font-size: 28px; font-weight: 700; line-height: 1.2; margin-top: 4px; font-variant-numeric: tabular-nums; }
-.sec-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.sec-card { padding: 14px 16px; cursor: pointer; text-align: left; width: 100%; }
-.sec-card:hover { border-color: var(--text-2); }
-.sec-card .top { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 8px; }
-.sec-card .big { font-size: 13px; color: var(--text-2); margin-bottom: 8px; }
-.sec-card .big b { color: var(--text); font-size: 18px; }
-.stat-rows { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
-.stat-rows div { display: flex; justify-content: space-between; color: var(--text-2); }
-.stat-rows div b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
-.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.due-list { display: flex; flex-direction: column; }
-.due-row { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-top: 1px solid var(--border); cursor: pointer; }
-.due-row:first-child { border-top: 0; }
-.due-row:hover { background: var(--surface-2); }
-.due-row .what { flex: 1; min-width: 0; }
-.due-row .what div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.notice {
-  display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: var(--radius);
-  background: var(--warning-soft); color: var(--text); margin-bottom: 16px; border: 1px solid var(--border);
-}
+.secs { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 14px; margin: 24px 0; }
+.sc { padding: 0; overflow: hidden; cursor: pointer; text-align: left; font: inherit; color: inherit; display: flex; flex-direction: column; transition: transform .15s; }
+.sc:hover { transform: translateY(-2px); }
+.sc .hd { background: var(--c); color: #fff; padding: 14px 16px; }
+.sc .hd h3 { font-size: 17px; margin: 0; color: #fff; }
+.sc .hd b { display: block; font: 700 36px/1.1 var(--head); margin-top: 6px; }
+.sc .hd span { font-size: 13px; opacity: .92; }
+.sc .bd { padding: 12px 16px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.sc .row { display: flex; justify-content: space-between; gap: 8px; color: var(--ink2); }
+.sc .row b { color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.due { display: flex; align-items: center; gap: 12px; padding: 10px 6px; border-top: 1px solid var(--line); cursor: pointer; border-radius: 10px; }
+.due:first-child { border-top: 0; }
+.due:hover { background: var(--soft); }
+.due .what { flex: 1; min-width: 0; }
+.due .what div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bars { display: flex; align-items: flex-end; gap: 8px; height: 190px; padding-top: 10px; }
+.bar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+.bar i { width: min(30px, 70%); background: var(--accent); border-radius: 6px 6px 2px 2px; min-height: 2px; }
+.bar i.z { background: var(--soft2); }
+.bar .v { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bar .x { font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.notice { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 16px; border-radius: 14px; background: var(--warn-bg); margin-top: 20px; }
 
 /* Badges */
-.badge {
-  display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px;
-  font-size: 12px; background: var(--surface-2); color: var(--text); white-space: nowrap;
-}
-.badge.closed { color: var(--text-2); }
-.badge.crit { background: var(--critical-soft); color: var(--critical); font-weight: 600; }
-.badge.warn { background: var(--warning-soft); color: var(--warning); font-weight: 600; }
-.badge.good { background: var(--good-soft); color: var(--good); font-weight: 600; }
+.bdg { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: var(--soft); white-space: nowrap; }
+.bdg.st { background: color-mix(in srgb, var(--c) 15%, var(--card)); }
+.bdg.st i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.bdg.closed { color: var(--ink2); font-weight: 500; }
+.bdg.crit { background: var(--crit-bg); color: var(--crit); }
+.bdg.warn { background: var(--warn-bg); color: var(--warn); }
+.bdg.good { background: var(--good-bg); color: var(--good); }
 
-/* Table */
-.table-wrap { overflow-x: auto; }
-table.data { width: 100%; border-collapse: collapse; }
-table.data th, table.data td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
-table.data th { font-size: 12px; color: var(--text-2); font-weight: 600; cursor: pointer; user-select: none; white-space: nowrap; background: var(--surface); position: sticky; top: 0; }
-table.data th:hover { color: var(--text); }
+/* Section page */
+.bar-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 20px 0 14px; }
+.bar-row .input { width: auto; flex: 1 1 200px; }
+.bar-row select.input { flex: 0 1 200px; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.tab { min-height: 40px; border: 1px solid rgba(255,255,255,.32); background: transparent; color: #fff; padding: 6px 14px; border-radius: 999px; cursor: pointer; font-weight: 600; }
+.tab.on { background: #fff; color: var(--c); border-color: #fff; }
+.tab .n { opacity: .7; margin-left: 4px; font-size: 13px; }
+.scroll { overflow-x: auto; }
+table.data { width: 100%; border-collapse: collapse; font-size: 15px; }
+table.data th, table.data td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+table.data th { font-size: 13px; color: var(--ink2); font-weight: 600; cursor: pointer; user-select: none; white-space: nowrap; }
+table.data th:hover { color: var(--ink); }
 table.data tbody tr { cursor: pointer; }
-table.data tbody tr:hover { background: var(--surface-2); }
-table.data td.trunc { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.empty { padding: 40px 20px; text-align: center; color: var(--text-2); }
-
-/* Kanban */
-.board { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; align-items: flex-start; }
-.col { flex: 0 0 250px; background: var(--surface-2); border-radius: var(--radius); padding: 10px; min-height: 120px; border: 2px solid transparent; }
-.col.drag-over { border-color: var(--accent); }
-.col-head { display: flex; justify-content: space-between; font-weight: 600; font-size: 13px; margin-bottom: 8px; padding: 0 2px; }
-.col-head .muted { font-weight: 400; }
-.kcard { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; cursor: grab; box-shadow: var(--shadow); }
-.kcard:active { cursor: grabbing; }
-.kcard .t { font-weight: 600; }
-.kcard .s { color: var(--text-2); font-size: 12px; margin-top: 2px; }
-.kcard .m { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.kcard.dragging { opacity: .4; }
+table.data tbody tr:hover { background: var(--soft); }
+table.data tbody tr:last-child td { border-bottom: 0; }
+td.trunc { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty { padding: 48px 20px; text-align: center; color: var(--ink2); }
+.empty h3 { color: var(--ink); margin-bottom: 8px; }
+.empty p { margin: 0 0 18px; }
+.board { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 10px; align-items: flex-start; scroll-snap-type: x proximity; }
+.col { flex: 0 0 272px; scroll-snap-align: start; background: color-mix(in srgb, var(--c) 7%, var(--soft)); border-radius: var(--r); padding: 12px; min-height: 140px; border: 2px dashed transparent; }
+.col.over { border-color: var(--c); }
+.col-h { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 10px; padding: 2px 4px; }
+.col-h .n { margin-left: auto; background: var(--card); border-radius: 999px; padding: 0 9px; font-size: 13px; }
+.col.closed .col-h { color: var(--ink2); }
+.k { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 10px; cursor: grab; box-shadow: var(--shadow); }
+.k:hover { border-color: var(--c); }
+.k .t { font-weight: 700; }
+.k .s { color: var(--ink2); font-size: 14px; }
+.k .m { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.k .mv { display: flex; gap: 6px; margin-top: 10px; }
+.k .mv .btn { flex: 1; min-height: 34px; font-size: 13px; padding: 2px 6px; overflow: hidden; text-overflow: ellipsis; }
+.k.drag { opacity: .4; }
 
 /* Habits */
-.habit-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 16px; }
-.habit { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-.habit .name { font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
-.habit .meta { display: flex; gap: 14px; color: var(--text-2); font-size: 12px; }
-.habit .meta b { color: var(--text); font-variant-numeric: tabular-nums; }
-.check-btn {
-  padding: 12px; border-radius: 8px; border: 2px dashed var(--border); background: none; cursor: pointer; font-weight: 600;
-}
-.check-btn:hover { border-color: var(--text-2); }
-.check-btn.done { border-style: solid; border-color: var(--good); background: var(--good-soft); color: var(--good); }
-.progress { height: 8px; background: var(--surface-3); border-radius: 999px; overflow: hidden; }
-.progress > div { height: 100%; background: var(--good); border-radius: 999px; }
-.heat { display: grid; grid-template-rows: repeat(7, 11px); grid-auto-flow: column; grid-auto-columns: 11px; gap: 2px; }
-.heat i { border-radius: 2px; background: var(--surface-3); }
-.heat i.on { background: var(--hc, var(--good)); }
+.hgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 24px 0 14px; }
+.habit { padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.habit h3 { margin: 0; font-size: 19px; }
+.ring { position: relative; width: 140px; height: 140px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 12; }
+.ring .tr { stroke: var(--soft2); }
+.ring .pg { stroke: var(--c); stroke-linecap: round; transition: stroke-dashoffset .5s ease; }
+.ring .in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ring .in b { font: 700 28px/1 var(--head); font-variant-numeric: tabular-nums; }
+.ring .in span { font-size: 13px; color: var(--ink2); }
+.chk { width: 100%; min-height: 52px; border-radius: 14px; border: 2px solid var(--c); background: none; cursor: pointer; font-weight: 700; font-size: 16px; color: var(--c); }
+.chk.done { background: var(--c); color: #fff; }
+.hmeta { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; font-size: 14px; color: var(--ink2); }
+.hmeta b { color: var(--ink); }
+.flame { display: inline-flex; align-items: center; gap: 4px; font-weight: 700; color: var(--accent); }
+.heat { display: grid; grid-template-rows: repeat(7, 14px); grid-auto-flow: column; grid-auto-columns: 14px; gap: 3px; }
+.heat i { border-radius: 3px; background: var(--soft2); }
+.heat i.on { background: var(--c); }
 .heat i.none { background: transparent; }
-.heat i.sel { outline: 2px solid var(--text); outline-offset: -1px; }
-table.week { border-collapse: collapse; width: 100%; }
-table.week th, table.week td { padding: 8px; text-align: center; border-bottom: 1px solid var(--border); font-size: 13px; }
+.heat i.sel { outline: 2px solid var(--ink); outline-offset: -1px; }
+table.week { border-collapse: collapse; width: 100%; font-size: 15px; }
+table.week th, table.week td { padding: 10px 6px; text-align: center; border-bottom: 1px solid var(--line); }
+table.week th { font-size: 13px; font-weight: 600; color: var(--ink2); }
 table.week th:first-child, table.week td:first-child { text-align: left; }
 table.week td.cell { cursor: pointer; font-variant-numeric: tabular-nums; }
-table.week td.cell:hover { background: var(--surface-2); }
-table.week td.yes { color: var(--good); font-weight: 700; }
-table.week th.sel, table.week td.sel { background: var(--accent-soft); }
+table.week td.cell:hover { background: var(--soft); }
+table.week td.yes { color: var(--c); font-weight: 700; }
+table.week .sel { background: color-mix(in srgb, var(--c) 12%, var(--card)); }
+.datebar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 18px; }
+.datebar .input { width: auto; background: #fff; color: #13201a; }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 80; overflow: hidden; }
+.confetti i { position: absolute; top: -12px; width: 10px; height: 14px; border-radius: 2px; animation: fall 1.6s ease-in forwards; }
+@keyframes fall { to { transform: translateY(105vh) rotate(540deg); opacity: .8; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } .ring .pg { transition: none; } .sc, .sc:hover { transform: none; transition: none; } }
 
-/* Chart */
-.chart-wrap { position: relative; }
-.chart-wrap svg { width: 100%; height: auto; display: block; }
-.tip {
-  position: fixed; pointer-events: none; z-index: 60; background: var(--text); color: var(--surface);
-  padding: 6px 9px; border-radius: 6px; font-size: 12px; display: none; white-space: nowrap;
-}
+/* Modals */
+.back { position: fixed; inset: 0; background: rgba(10,20,15,.5); display: flex; align-items: flex-start; justify-content: center; z-index: 50; padding: 40px 16px; overflow-y: auto; }
+.back.top { z-index: 70; align-items: center; }
+.modal { background: var(--card); border-radius: 20px; width: 100%; max-width: 660px; box-shadow: 0 20px 60px rgba(0,0,0,.3); overflow: hidden; }
+.modal.wide { max-width: 840px; }
+.modal.dlg { max-width: 440px; }
+.m-head { display: flex; align-items: center; gap: 12px; padding: 18px 22px; background: var(--c, var(--hero)); color: #fff; }
+.m-head h2 { font-size: 20px; flex: 1; color: #fff; }
+.m-head .btn { color: #fff; }
+.m-head .btn:hover { background: rgba(255,255,255,.15); }
+.m-body { padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; }
+.m-body p { margin: 0; color: var(--ink2); }
+.m-foot { display: flex; gap: 8px; padding: 14px 22px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.fgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px 16px; }
+.fgrid .full { grid-column: 1 / -1; }
+label.f { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink2); }
+.checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.checks label { display: flex; gap: 8px; align-items: center; font-weight: 500; color: var(--ink); font-size: 15px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.checks input { width: 18px; height: 18px; accent-color: var(--c); }
+.tl { display: flex; flex-direction: column; gap: 8px; }
+.tl-i { display: flex; gap: 12px; align-items: center; font-size: 15px; }
+.tl-i .d { color: var(--ink2); width: 100px; flex: none; font-size: 14px; }
+.tl-i .x { margin-left: auto; }
+.tl-add { display: flex; gap: 8px; flex-wrap: wrap; }
+.tl-add .input { width: auto; flex: 1 1 200px; }
+.tl-add input[type=date] { flex: 0 0 auto; }
+.mtabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); padding: 0 16px; overflow-x: auto; }
+.mtabs button { background: none; border: 0; min-height: 46px; padding: 10px 12px; cursor: pointer; border-bottom: 3px solid transparent; color: var(--ink2); font-weight: 600; white-space: nowrap; }
+.mtabs button.on { border-color: var(--c, var(--accent)); color: var(--ink); }
+.er { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+.er .ln { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.er .ln .input { flex: 1 1 160px; width: auto; }
+.er .ln select.input { flex: 0 1 auto; }
+.ic { display: flex; gap: 6px; align-items: center; font-size: 14px; color: var(--ink2); }
+.ic input[type=checkbox] { width: 18px; height: 18px; }
+.sw { display: flex; gap: 10px; flex-wrap: wrap; }
+.sw button { width: 40px; height: 40px; border-radius: 12px; border: 3px solid transparent; cursor: pointer; }
+.sw button.on { border-color: var(--ink); }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; z-index: 90; display: none; max-width: calc(100% - 32px); }
+.tip { position: fixed; pointer-events: none; z-index: 60; background: var(--ink); color: var(--bg); padding: 6px 10px; border-radius: 8px; font-size: 13px; display: none; white-space: nowrap; }
+.splash { min-height: 70vh; display: flex; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+.splash .card { max-width: 540px; padding: 32px; }
+.splash h2 { font-size: 30px; margin: 16px 0 10px; }
+.splash p { color: var(--ink2); margin: 0 0 20px; }
 
-/* Modal */
-.backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex; align-items: flex-start; justify-content: center; z-index: 50; padding: 40px 16px; overflow-y: auto; }
-.modal { background: var(--surface); border-radius: 12px; width: 100%; max-width: 640px; box-shadow: 0 10px 40px rgba(0,0,0,.25); }
-.modal.wide { max-width: 820px; }
-.modal-head { display: flex; align-items: center; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
-.modal-head h2 { margin: 0; font-size: 17px; flex: 1; }
-.modal-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
-.modal-foot { display: flex; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--border); }
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; }
-.form-grid .full { grid-column: 1 / -1; }
-label.f { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text-2); font-weight: 600; }
-.checks { display: flex; flex-wrap: wrap; gap: 6px 14px; padding-top: 2px; }
-.checks label { display: flex; gap: 6px; align-items: center; font-weight: 400; color: var(--text); font-size: 13px; }
-.timeline { display: flex; flex-direction: column; gap: 8px; }
-.tl-item { display: flex; gap: 10px; font-size: 13px; }
-.tl-item .d { color: var(--text-2); width: 92px; flex: none; }
-.tl-item .x { margin-left: auto; }
-.mtabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); padding: 0 20px; }
-.mtabs button { background: none; border: 0; padding: 10px 12px; cursor: pointer; border-bottom: 2px solid transparent; color: var(--text-2); }
-.mtabs button.on { border-color: var(--accent); color: var(--text); font-weight: 600; }
-.edit-row { display: grid; gap: 8px; align-items: center; padding: 10px; border: 1px solid var(--border); border-radius: 8px; }
-.edit-row .line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.edit-row .line .input { flex: 1; min-width: 120px; }
-.edit-row .line select.input { flex: 0 0 auto; width: auto; }
-.inline-check { display: flex; gap: 5px; align-items: center; font-size: 12px; color: var(--text-2); white-space: nowrap; }
-.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
-.swatch { width: 28px; height: 28px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
-.swatch.on { border-color: var(--text); }
-.search-res { display: flex; flex-direction: column; }
-
-@media (max-width: 900px) { .two-col { grid-template-columns: 1fr; } }
-@media (max-width: 760px) {
+@media (max-width: 1000px) {
   .app { grid-template-columns: minmax(0, 1fr); }
-  .sidebar { min-width: 0; position: sticky; top: 0; height: auto; z-index: 20; border-right: 0; border-bottom: 1px solid var(--border); padding: 10px 12px; gap: 8px; }
-  .nav { flex-direction: row; overflow-x: auto; gap: 4px; }
-  .nav button { width: auto; white-space: nowrap; padding: 6px 10px; }
-  .nav .count { display: none; }
-  .side-foot { display: none; }
-  main { padding: 16px 14px 60px; }
-  .tiles { grid-template-columns: 1fr 1fr; }
-  .notice { flex-wrap: wrap; }
-  .toolbar .input { min-width: 0; flex: 1; }
-  .form-grid { grid-template-columns: 1fr; }
-  .backdrop { padding: 0; }
+  .side { position: sticky; top: 0; height: auto; z-index: 30; border-right: 0; border-bottom: 1px solid var(--line); padding: 10px 14px; gap: 10px; }
+  .side-top { display: flex; gap: 10px; align-items: center; }
+  .side-top .input { flex: 1; }
+  .brand span { display: none; }
+  .nav { flex-direction: row; overflow-x: auto; gap: 6px; }
+  .nav button { width: auto; white-space: nowrap; flex: none; }
+  .nav .n { display: none; }
+  .side-foot { flex-direction: row; align-items: center; margin-top: 0; }
+  .side-foot .btn { min-height: 36px; padding: 4px 12px; font-size: 14px; margin-left: auto; }
+}
+@media (min-width: 1001px) { .side-top { display: flex; flex-direction: column; gap: 14px; } }
+@media (max-width: 760px) {
+  .hero .wrap { grid-template-columns: minmax(0, 1fr); }
+  .two { grid-template-columns: minmax(0, 1fr); }
+  .fgrid { grid-template-columns: minmax(0, 1fr); }
+  .back { padding: 0; }
   .modal { border-radius: 0; min-height: 100%; }
+  .hero .stat b { font-size: 26px; }
+}
+@media (max-width: 600px) {
+  table { font-size: 14px; }
+  .stack thead { display: none; }
+  .stack tr { display: grid; padding-block: 10px; border-bottom: 1px solid var(--line); }
+  .stack td { display: flow-root; border: 0 !important; padding: 3px 14px !important; padding-inline-start: calc(8em + 14px) !important; text-align: start; max-width: none !important; white-space: normal !important; }
+  .stack td::before { content: attr(data-l); float: inline-start; width: 7.5em; margin-inline-start: -8em; white-space: normal; color: var(--ink2); font-size: 13px; }
 }
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <div class="app">
-  <aside class="sidebar">
-    <div class="brand">
-      <span>Progress Tracker</span>
-      <span>
-        <button class="btn ghost small" data-act="toggle-theme" title="Toggle dark mode">☾</button>
-        <button class="btn ghost small" data-act="open-settings" title="Settings">⚙</button>
-      </span>
+  <aside class="side">
+    <div class="side-top">
+      <div class="brand">
+        <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#0f3d2e"/><path d="M4 23 L12 11 L16 17 L19 13 L26 23 Z" fill="#b8f5d0"/><path d="M19 13 V6 L24 8 L19 10" fill="#e8552d"/></svg>
+        <span>Progress tracker</span>
+      </div>
+      <input id="gsearch" class="input" type="search" placeholder="Search everything" autocomplete="off" aria-label="Search everything">
     </div>
-    <input id="global-search" class="input" type="search" placeholder="Search everything…" autocomplete="off">
-    <nav class="nav" id="nav"></nav>
+    <nav class="nav" id="nav" aria-label="Sections"></nav>
     <div class="side-foot">
-      <button class="btn" data-act="add-section">+ Add section</button>
-      <button class="btn" data-act="export-json">Back up data (JSON)</button>
+      <div class="sync" id="sync"><i></i><span>Connecting…</span></div>
+      <button class="btn" data-act="open-settings">Settings and backup</button>
     </div>
   </aside>
   <main id="main"></main>
 </div>
 <div id="modal-root"></div>
+<div id="dialog-root"></div>
 <div class="tip" id="tip"></div>
+<div class="toast" id="toast" role="status"></div>
 <input type="file" id="import-file" accept=".json,application/json" hidden>
 
 <script>
+{
 /* ---------- Utilities ---------- */
 const KEY = 'progress-tracker-v1';
-const PALETTE = ['#257de0', '#f47230', '#00b894', '#6a4ce2', '#008a17', '#ee7fac', '#f2a600', '#ec4647'];
+const COLORS = ['#1d4ed8', '#c2410c', '#0f766e', '#6d28d9', '#15803d', '#be185d', '#a16207', '#0369a1'];
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clone = o => JSON.parse(JSON.stringify(o));
 const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function parseYmd(s) { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, (m || 1) - 1, d || 1); }
 const today = () => ymd(new Date());
 function addDays(s, n) { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); }
 function diffDays(a, b) { return Math.round((parseYmd(b) - parseYmd(a)) / 86400000); }
-function fmtDate(s, withYear = true) {
-  if (!s) return '';
-  const o = { month: 'short', day: 'numeric' }; if (withYear) o.year = 'numeric';
-  return parseYmd(s).toLocaleDateString(undefined, o);
+function fmtDate(s, yr = true) { if (!s) return ''; const o = { month: 'short', day: 'numeric' }; if (yr) o.year = 'numeric'; return parseYmd(s).toLocaleDateString(undefined, o); }
+function startOfWeek(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x; }
+const plural = (n, w, pl) => `${n} ${n === 1 ? w : (pl || w + 's')}`;
+const safeUrl = u => /^https?:\/\//i.test(u || '') ? u : '';
+function stable(v) {
+  if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
+  return JSON.stringify(v ?? null);
 }
-function startOfWeek(d) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); const wd = (x.getDay() + 6) % 7; x.setDate(x.getDate() - wd); return x; }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 3200); }
 
 /* ---------- Default data ---------- */
 const F = (label, type, extra = {}) => ({ id: uid(), label, type, options: [], inTable: false, role: '', ...extra });
 const S = (name, closed = false) => ({ id: uid(), name, closed });
-
 function defaults() {
   const jobStatuses = () => [S('Saved'), S('Applied'), S('Interviewing'), S('Offer'), S('Rejected', true), S('Withdrawn', true)];
   return {
-    version: 1,
-    settings: { theme: 'light', lastBackup: null },
+    version: 2,
+    settings: { lastBackup: null },
     sections: [
-      {
-        id: uid(), type: 'tracker', name: 'Consultant jobs', color: PALETTE[0], view: 'table',
-        grouped: false, groupLabel: 'Group', groups: [],
+      { id: uid(), type: 'tracker', name: 'Consultant jobs', color: COLORS[0], view: 'table', grouped: false, groupLabel: 'Group', groups: [],
         statuses: [S('New lead'), S('Submitted'), S('Interviewing'), S('Offer'), S('Started'), S('Rejected', true), S('Not interested', true)],
-        fields: [
-          F('Client / firm', 'text', { inTable: true }),
-          F('Role', 'text', { inTable: true }),
-          F('Contract type', 'select', { inTable: true, options: ['C2C', 'W2', '1099', 'Contract-to-hire'] }),
-          F('Rate', 'text', { inTable: true }),
-          F('Recruiter', 'text'),
-          F('Recruiter contact', 'text'),
-          F('Date applied', 'date', { inTable: true, role: 'applied' }),
-          F('Next follow-up', 'date', { inTable: true, role: 'deadline' }),
-          F('Link', 'url'),
-          F('Notes', 'textarea'),
-        ],
-        items: [],
-      },
-      {
-        id: uid(), type: 'tracker', name: 'Job applications', color: PALETTE[1], view: 'table',
-        grouped: false, groupLabel: 'Group', groups: [],
+        fields: [F('Client / firm', 'text', { inTable: true }), F('Role', 'text', { inTable: true }), F('Contract type', 'select', { inTable: true, options: ['C2C', 'W2', '1099', 'Contract-to-hire'] }), F('Rate', 'text', { inTable: true }), F('Recruiter', 'text'), F('Recruiter contact', 'text'), F('Date applied', 'date', { inTable: true, role: 'applied' }), F('Next follow-up', 'date', { inTable: true, role: 'deadline' }), F('Link', 'url'), F('Notes', 'textarea')],
+        items: [] },
+      { id: uid(), type: 'tracker', name: 'Job applications', color: COLORS[1], view: 'table', grouped: false, groupLabel: 'Group', groups: [],
         statuses: jobStatuses(),
-        fields: [
-          F('Company', 'text', { inTable: true }),
-          F('Role', 'text', { inTable: true }),
-          F('Location', 'text', { inTable: true }),
-          F('Salary range', 'text'),
-          F('Source', 'select', { options: ['LinkedIn', 'Indeed', 'Handshake', 'Company site', 'Referral', 'Other'] }),
-          F('Date applied', 'date', { inTable: true, role: 'applied' }),
-          F('Resume version used', 'text'),
-          F('Interview dates', 'text'),
-          F('Next step', 'text', { inTable: true }),
-          F('Next follow-up', 'date', { inTable: true, role: 'deadline' }),
-          F('Link', 'url'),
-          F('Notes', 'textarea'),
-        ],
-        items: [],
-      },
-      {
-        id: uid(), type: 'tracker', name: 'Jobs abroad', color: PALETTE[2], view: 'table',
-        grouped: true, groupLabel: 'Country', groups: [],
+        fields: [F('Company', 'text', { inTable: true }), F('Role', 'text', { inTable: true }), F('Location', 'text', { inTable: true }), F('Salary range', 'text'), F('Source', 'select', { options: ['LinkedIn', 'Indeed', 'Handshake', 'Company site', 'Referral', 'Other'] }), F('Date applied', 'date', { inTable: true, role: 'applied' }), F('Resume version used', 'text'), F('Interview dates', 'text'), F('Next step', 'text', { inTable: true }), F('Next follow-up', 'date', { inTable: true, role: 'deadline' }), F('Link', 'url'), F('Notes', 'textarea')],
+        items: [] },
+      { id: uid(), type: 'tracker', name: 'Jobs abroad', color: COLORS[2], view: 'table', grouped: true, groupLabel: 'Country', groups: [],
         statuses: jobStatuses(),
-        fields: [
-          F('Company', 'text', { inTable: true }),
-          F('Role', 'text', { inTable: true }),
-          F('City', 'text', { inTable: true }),
-          F('Salary range', 'text'),
-          F('Visa sponsorship', 'select', { inTable: true, options: ['Offered', 'Not offered', 'Unknown', 'Not needed'] }),
-          F('Language requirement', 'text'),
-          F('Relocation support', 'select', { options: ['Yes', 'No', 'Unknown'] }),
-          F('Date applied', 'date', { inTable: true, role: 'applied' }),
-          F('Next follow-up', 'date', { inTable: true, role: 'deadline' }),
-          F('Link', 'url'),
-          F('Notes', 'textarea'),
-        ],
-        items: [],
-      },
-      {
-        id: uid(), type: 'tracker', name: 'PhD options', color: PALETTE[3], view: 'table',
-        grouped: true, groupLabel: 'Country', groups: [{ id: uid(), name: 'USA' }],
+        fields: [F('Company', 'text', { inTable: true }), F('Role', 'text', { inTable: true }), F('City', 'text', { inTable: true }), F('Salary range', 'text'), F('Visa sponsorship', 'select', { inTable: true, options: ['Offered', 'Not offered', 'Unknown', 'Not needed'] }), F('Language requirement', 'text'), F('Relocation support', 'select', { options: ['Yes', 'No', 'Unknown'] }), F('Date applied', 'date', { inTable: true, role: 'applied' }), F('Next follow-up', 'date', { inTable: true, role: 'deadline' }), F('Link', 'url'), F('Notes', 'textarea')],
+        items: [] },
+      { id: uid(), type: 'tracker', name: 'PhD options', color: COLORS[3], view: 'table', grouped: true, groupLabel: 'Country', groups: [{ id: uid(), name: 'USA' }],
         statuses: [S('Researching'), S('Preparing'), S('Submitted'), S('Interview'), S('Admitted'), S('Rejected', true), S('Declined', true)],
-        fields: [
-          F('University', 'text', { inTable: true }),
-          F('Program', 'text', { inTable: true }),
-          F('Advisor / lab', 'text', { inTable: true }),
-          F('Funding', 'select', { inTable: true, options: ['TA', 'RA', 'Fellowship', 'Self-funded', 'Unknown'] }),
-          F('Application deadline', 'date', { inTable: true, role: 'deadline' }),
-          F('Requirements', 'checklist', { inTable: true, options: ['GRE', 'IELTS / TOEFL', 'Statement of purpose', 'Letters of recommendation', 'Transcripts', 'CV', 'Writing sample'] }),
-          F('Application fee', 'number'),
-          F('Decision date', 'date'),
-          F('Link', 'url'),
-          F('Notes', 'textarea'),
-        ],
-        items: [],
-      },
-      {
-        id: uid(), type: 'habits', name: 'Health & hobbies', color: PALETTE[4],
+        fields: [F('University', 'text', { inTable: true }), F('Program', 'text', { inTable: true }), F('Advisor / lab', 'text', { inTable: true }), F('Funding', 'select', { inTable: true, options: ['TA', 'RA', 'Fellowship', 'Self-funded', 'Unknown'] }), F('Application deadline', 'date', { inTable: true, role: 'deadline' }), F('Requirements', 'checklist', { inTable: true, options: ['GRE', 'IELTS / TOEFL', 'Statement of purpose', 'Letters of recommendation', 'Transcripts', 'CV', 'Writing sample'] }), F('Application fee', 'number'), F('Decision date', 'date'), F('Link', 'url'), F('Notes', 'textarea')],
+        items: [] },
+      { id: uid(), type: 'habits', name: 'Health & hobbies', color: COLORS[4],
         habits: [
           { id: uid(), name: 'Exercise', kind: 'check', target: 1, unit: '' },
           { id: uid(), name: 'Steps', kind: 'number', target: 8000, unit: 'steps' },
           { id: uid(), name: 'Spanish on Duolingo', kind: 'check', target: 1, unit: '' },
         ],
-        log: {},
-      },
+        log: {} },
     ],
   };
 }
 
-/* ---------- State ---------- */
-let state;
-try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
-if (!state || !Array.isArray(state.sections)) state = defaults();
-const ui = { page: 'dashboard', sectionId: null, q: '', group: {}, filter: {}, sort: {}, habitDate: today(), chartTable: false };
-let ctx = null; // current modal context
+/* ---------- State & UI ---------- */
+let state = null;
+const ui = { page: 'loading', sectionId: null, q: '', group: {}, filter: {}, sort: {}, habitDate: today(), chartTable: false, note: '' };
+let ctx = null;
 
-function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); }
-  catch (e) { alert('Could not save: browser storage is full or blocked. Export a backup now.'); }
+/* ---------- Storage: your Claude account (db) or this browser (localStorage) ---------- */
+let mode = 'pending';
+let col = null, ready = false, fatal = null, syncError = false, pendingRender = false;
+let desired = new Map(), persisted = new Map();
+const dirty = new Set(), inflight = new Set();
+
+function toDocs(st) {
+  const m = new Map();
+  m.set('meta', stable({ v: 2, settings: st.settings || {}, order: st.sections.map(s => s.id) }));
+  st.sections.forEach(sec => {
+    const { items, log, ...cfg } = sec;
+    m.set('s-' + sec.id, stable(cfg));
+    if (sec.type === 'tracker') (items || []).forEach(it => m.set('i-' + it.id, stable({ sec: sec.id, item: it })));
+    if (sec.type === 'habits') {
+      const months = {};
+      Object.entries(log || {}).forEach(([d, v]) => { (months[d.slice(0, 7)] = months[d.slice(0, 7)] || {})[d] = v; });
+      Object.entries(months).forEach(([mo, days]) => m.set('h-' + sec.id + '-' + mo, stable({ sec: sec.id, month: mo, days })));
+    }
+  });
+  return m;
 }
-const secById = id => state.sections.find(s => s.id === id);
-const trackers = () => state.sections.filter(s => s.type === 'tracker');
+function fromDocs(m) {
+  let meta = { settings: {}, order: [] };
+  const secs = {}, items = [], logs = [];
+  for (const [id, s] of m) {
+    const d = JSON.parse(s);
+    if (id === 'meta') meta = d;
+    else if (id.startsWith('s-')) secs[d.id] = { ...d };
+    else if (id.startsWith('i-')) items.push(d);
+    else if (id.startsWith('h-')) logs.push(d);
+  }
+  Object.values(secs).forEach(s => { if (s.type === 'tracker') s.items = []; else s.log = {}; });
+  items.forEach(d => { const s = secs[d.sec]; if (s && s.items) s.items.push(d.item); });
+  logs.forEach(d => { const s = secs[d.sec]; if (s && s.log) Object.assign(s.log, d.days); });
+  Object.values(secs).forEach(s => { if (s.items) s.items.sort((a, b) => (a.created || '').localeCompare(b.created || '')); });
+  const order = (meta.order || []).filter(id => secs[id]);
+  Object.keys(secs).forEach(id => { if (!order.includes(id)) order.push(id); });
+  return { version: 2, settings: meta.settings || {}, sections: order.map(id => secs[id]) };
+}
+function save() {
+  if (mode === 'local') {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast('Could not save in this browser. Download a backup.'); }
+    return;
+  }
+  if (mode !== 'db' || !ready || !state) return;
+  desired = toDocs(state);
+  for (const [id, s] of desired) if (persisted.get(id) !== s) dirty.add(id);
+  for (const id of persisted.keys()) if (!desired.has(id)) dirty.add(id);
+  pump();
+}
+function pump() {
+  for (const id of [...dirty]) {
+    if (inflight.size >= 3) break;
+    if (inflight.has(id)) continue;
+    dirty.delete(id); inflight.add(id);
+    writeOne(id).finally(() => { inflight.delete(id); pump(); });
+  }
+  syncBadge();
+}
+async function writeOne(id) {
+  const s = desired.get(id);
+  if (s === persisted.get(id)) return;
+  const ref = col.doc(id);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      if (s === undefined) { await ref.delete(); persisted.delete(id); }
+      else { await ref.set(JSON.parse(s)); persisted.set(id, s); }
+      return;
+    } catch (e) {
+      if (e && e.code === 'unavailable' && attempt === 0) { await sleep(400 + Math.random() * 800); continue; }
+      toast(e && e.code === 'quota_exceeded' ? 'Storage is full. Delete some old entries, then try again.' : 'A change could not be saved. Check your connection.');
+      syncError = true; return;
+    }
+  }
+}
+function syncBadge() {
+  const el = $('#sync'); if (!el) return;
+  let cls = '', txt;
+  if (mode === 'local') txt = 'Saved in this browser only';
+  else if (fatal) { cls = 'bad'; txt = 'Not connected'; }
+  else if (!ready) { cls = 'busy'; txt = 'Connecting…'; }
+  else if (dirty.size || inflight.size) { cls = 'busy'; txt = 'Saving…'; }
+  else if (syncError) { cls = 'bad'; txt = 'Some changes not saved'; }
+  else txt = 'Synced to your account';
+  el.className = 'sync ' + cls; el.querySelector('span').textContent = txt;
+}
+function startLocal() {
+  mode = 'local';
+  try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
+  if (!state || !Array.isArray(state.sections)) state = defaults();
+  state.settings = state.settings || {};
+  ready = true; ui.page = 'dashboard'; render();
+}
+async function boot() {
+  render();
+  if (!window.claude || typeof window.claude.use !== 'function') { startLocal(); return; }
+  const timer = setTimeout(() => { if (!ready) { ui.note = 'Your saved data cannot be reached yet. It will appear as soon as the connection comes back.'; render(); } }, 10000);
+  let db = null, user = null, id = null;
+  try { [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]); } catch (e) {}
+  try { id = user ? await user.id() : null; } catch (e) { id = null; }
+  if (!db || !id) { clearTimeout(timer); startLocal(); return; }
+  mode = 'db';
+  try { col = db.collection('data/users/' + id); } catch (e) { clearTimeout(timer); startLocal(); return; }
+  col.onSnapshot(snap => {
+    const remote = new Map();
+    snap.docs.forEach(d => { if (d.exists) remote.set(d.id, stable(d.data())); });
+    if (!ready && snap.metadata.fromCache) return;
+    clearTimeout(timer); ui.note = '';
+    if (!ready) {
+      ready = true; persisted = remote;
+      if (!remote.size) { ui.page = 'welcome'; render(); return; }
+      state = fromDocs(remote); desired = new Map(remote);
+      ui.page = 'dashboard'; render(); return;
+    }
+    persisted = remote;
+    const merged = new Map(remote);
+    for (const k of [...dirty, ...inflight]) { if (desired.has(k)) merged.set(k, desired.get(k)); else merged.delete(k); }
+    let same = merged.size === desired.size;
+    if (same) for (const [k, v] of merged) if (desired.get(k) !== v) { same = false; break; }
+    if (same) { syncBadge(); return; }
+    desired = merged;
+    if (!merged.size) { state = null; ui.page = 'welcome'; } else state = fromDocs(merged);
+    if ($('#modal-root').innerHTML) pendingRender = true; else render();
+  }, err => { clearTimeout(timer); fatal = err; ui.note = ''; render(); });
+}
+
+/* ---------- Helpers on state ---------- */
+const secById = id => state && state.sections.find(s => s.id === id);
+const trackers = () => state ? state.sections.filter(s => s.type === 'tracker') : [];
 const statusOf = (sec, it) => sec.statuses.find(s => s.id === it.statusId) || sec.statuses[0];
 const isClosed = (sec, it) => !!(statusOf(sec, it) || {}).closed;
-function itemTitle(sec, it) {
-  const f = sec.fields.find(f => ['text', 'select'].includes(f.type) && it.values[f.id]);
-  return f ? it.values[f.id] : '(untitled)';
-}
-function itemSub(sec, it) {
-  const textFields = sec.fields.filter(f => ['text', 'select'].includes(f.type) && it.values[f.id]);
-  return textFields[1] ? it.values[textFields[1].id] : '';
-}
+const entries = n => plural(n, 'entry', 'entries');
+function itemTitle(sec, it) { const f = sec.fields.find(f => ['text', 'select'].includes(f.type) && it.values[f.id]); return f ? it.values[f.id] : '(untitled)'; }
+function itemSub(sec, it) { const t = sec.fields.filter(f => ['text', 'select'].includes(f.type) && it.values[f.id]); return t[1] ? it.values[t[1].id] : ''; }
 function dueInfo(v) {
   if (!v) return null;
   const d = diffDays(today(), v);
@@ -432,59 +533,50 @@ function dueInfo(v) {
   if (d <= 14) return { cls: '', text: `In ${d} days` };
   return null;
 }
-function dueItems(limitDays = 14) {
+function dueItems(limit = 14) {
   const out = [];
   trackers().forEach(sec => {
     const dfs = sec.fields.filter(f => f.role === 'deadline' && f.type === 'date');
     sec.items.forEach(it => {
       if (isClosed(sec, it)) return;
-      dfs.forEach(f => {
-        const v = it.values[f.id]; if (!v) return;
-        const d = diffDays(today(), v);
-        if (d <= limitDays) out.push({ sec, it, field: f, date: v, days: d });
-      });
+      dfs.forEach(f => { const v = it.values[f.id]; if (!v) return; const d = diffDays(today(), v); if (d <= limit) out.push({ sec, it, field: f, date: v, days: d }); });
     });
   });
   return out.sort((a, b) => a.days - b.days);
 }
-
-/* ---------- Habits math ---------- */
 function habitVal(sec, h, date) { return ((sec.log || {})[date] || {})[h.id]; }
 function habitDone(h, v) { return h.kind === 'number' ? Number(v || 0) >= (Number(h.target) || 1) : !!v; }
-function streak(sec, h) {
-  let d = today();
-  if (!habitDone(h, habitVal(sec, h, d))) d = addDays(d, -1);
-  let n = 0;
-  while (habitDone(h, habitVal(sec, h, d)) && n < 5000) { n++; d = addDays(d, -1); }
-  return n;
-}
-function doneInLast(sec, h, days) {
-  let n = 0; for (let i = 0; i < days; i++) if (habitDone(h, habitVal(sec, h, addDays(today(), -i)))) n++; return n;
-}
+const doneCount = (sec, date) => sec.habits.filter(h => habitDone(h, habitVal(sec, h, date))).length;
+function streak(sec, h) { let d = today(); if (!habitDone(h, habitVal(sec, h, d))) d = addDays(d, -1); let n = 0; while (n < 5000 && habitDone(h, habitVal(sec, h, d))) { n++; d = addDays(d, -1); } return n; }
+function doneInLast(sec, h, days) { let n = 0; for (let i = 0; i < days; i++) if (habitDone(h, habitVal(sec, h, addDays(today(), -i)))) n++; return n; }
 function setHabit(sec, h, date, v) {
-  sec.log = sec.log || {};
-  sec.log[date] = sec.log[date] || {};
-  if (v === '' || v === null || v === false || v === undefined) delete sec.log[date][h.id];
-  else sec.log[date][h.id] = v;
+  sec.log = sec.log || {}; sec.log[date] = { ...(sec.log[date] || {}) };
+  if (v === '' || v === null || v === false || v === undefined) delete sec.log[date][h.id]; else sec.log[date][h.id] = v;
   if (!Object.keys(sec.log[date]).length) delete sec.log[date];
   save();
 }
+const flameSvg = '<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M7 0C8 4 12 5 12 10A5 5 0 0 1 2 10C2 7 4 6 4 3C5 5 6 5 7 0Z" fill="currentColor"/></svg>';
 
-/* ---------- Render: nav ---------- */
+/* ---------- Render ---------- */
 function renderNav() {
-  const items = [`<button class="${ui.page === 'dashboard' ? 'active' : ''}" data-act="go" data-page="dashboard"><span class="dot" style="background:var(--text-2)"></span>Dashboard</button>`];
+  if (!state) { $('#nav').innerHTML = ''; return; }
+  const b = [`<button class="${ui.page === 'dashboard' ? 'on' : ''}" style="--c:#0f3d2e" data-act="go" data-page="dashboard"><span class="dot"></span>Dashboard</button>`];
   state.sections.forEach(s => {
-    const n = s.type === 'tracker' ? s.items.filter(it => !isClosed(s, it)).length : '';
-    items.push(`<button class="${ui.page === 'section' && ui.sectionId === s.id ? 'active' : ''}" data-act="go" data-page="section" data-id="${s.id}">
-      <span class="dot" style="background:${esc(s.color)}"></span>${esc(s.name)}<span class="count">${n}</span></button>`);
+    const n = s.type === 'tracker' ? s.items.filter(it => !isClosed(s, it)).length : `${doneCount(s, today())}/${s.habits.length}`;
+    b.push(`<button class="${ui.page === 'section' && ui.sectionId === s.id ? 'on' : ''}" style="--c:${esc(s.color)}" data-act="go" data-page="section" data-id="${esc(s.id)}"><span class="dot"></span>${esc(s.name)}<span class="n">${n}</span></button>`);
   });
-  $('#nav').innerHTML = items.join('');
+  $('#nav').innerHTML = b.join('');
 }
-
 function render() {
-  document.documentElement.dataset.theme = state.settings.theme || 'light';
-  renderNav();
+  renderNav(); syncBadge();
   const m = $('#main');
+  if (fatal && !state) { m.innerHTML = splash('Your tracker could not connect', 'Your saved data could not be reached in this view. Close the page and open it again in a moment.'); return; }
+  if (ui.page === 'welcome') {
+    m.innerHTML = splash('Welcome to your progress tracker', 'Start with five sections: consultant jobs, job applications, jobs abroad, PhD options, and health and hobbies. You can rename or change anything later. Your data stays private to you and syncs across your devices.',
+      `<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn pri" data-act="welcome-start">Set up my tracker</button><button class="btn" data-act="import-json">Restore from a backup</button></div>`);
+    return;
+  }
+  if (ui.page === 'loading' || !state) { m.innerHTML = splash('Loading your tracker', ui.note || 'Fetching your saved data…'); return; }
   if (ui.page === 'search' && ui.q.trim()) m.innerHTML = renderSearch();
   else if (ui.page === 'section' && secById(ui.sectionId)) {
     const sec = secById(ui.sectionId);
@@ -492,152 +584,172 @@ function render() {
     if (sec.type === 'tracker') renderSecBody(sec);
   } else { ui.page = 'dashboard'; m.innerHTML = renderDashboard(); }
 }
+function splash(title, text, extra = '') {
+  return `<div class="splash"><div class="card">
+    <svg width="120" height="80" viewBox="0 0 120 80" aria-hidden="true"><rect width="120" height="80" rx="16" fill="#0f3d2e"/><circle cx="92" cy="22" r="9" fill="#ffd88a"/><path d="M0 80 L0 64 L34 34 L52 50 L74 24 L120 66 L120 80Z" fill="#2b7a5a"/><path d="M74 24 V8 L88 12 L74 16" fill="#e8552d"/></svg>
+    <h2>${esc(title)}</h2><p>${esc(text)}</p>${extra}</div></div>`;
+}
 
-/* ---------- Dashboard ---------- */
+/* Dashboard */
+const TRAIL = [[60, 338], [200, 312], [140, 270], [300, 248], [250, 206], [400, 186], [470, 146], [560, 104]];
+function heroSvg(habDone, habTotal) {
+  const secs = state.sections.slice(0, TRAIL.length);
+  const trail = 'M' + TRAIL.map(p => p.join(',')).join(' L');
+  const R = 44, C = 2 * Math.PI * R, pct = habTotal ? habDone / habTotal : 0;
+  const flags = secs.map((s, i) => {
+    const [x, y] = TRAIL[secs.length > 1 ? Math.round(i * (TRAIL.length - 1) / (secs.length - 1)) : TRAIL.length - 1];
+    const n = s.type === 'tracker' ? s.items.filter(it => !isClosed(s, it)).length : `${doneCount(s, today())}/${s.habits.length}`;
+    return `<g class="flag" data-act="go" data-page="section" data-id="${esc(s.id)}" role="link" aria-label="${esc(s.name)}">
+      <title>${esc(s.name)}</title>
+      <ellipse cx="${x + 3}" cy="${y + 2}" rx="12" ry="3.5" fill="rgba(0,0,0,.25)"/>
+      <line x1="${x}" y1="${y}" x2="${x}" y2="${y - 62}" stroke="#f3efe2" stroke-width="3.5" stroke-linecap="round"/>
+      <path class="pen" d="M${x + 1},${y - 62} L${x + 64},${y - 49} L${x + 1},${y - 34} Z" fill="${esc(s.color)}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
+      <text x="${x + 24}" y="${y - 41}" text-anchor="middle" font-family="Space Grotesk, Inter, sans-serif" font-weight="700" font-size="21" fill="#fff">${esc(n)}</text>
+    </g>`;
+  }).join('');
+  const trees = [[620, 352], [650, 348], [700, 350], [740, 346], [30, 352], [80, 348]].map(([x, y]) => `<path d="M${x},${y} L${x + 9},${y - 26} L${x + 18},${y}Z" fill="#0a2a1f"/><path d="M${x + 9},${y - 26} L${x + 18},${y} L${x + 11},${y}Z" fill="#1d5a43"/>`).join('');
+  return `<svg viewBox="0 0 800 380" role="img" aria-label="A mountain trail with one flag per section showing its active count, and a sun ringed by today's habit progress">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14523d"/><stop offset="1" stop-color="#3f9a72"/></linearGradient>
+      <linearGradient id="peak" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#1a5a43"/><stop offset="1" stop-color="#2a7356"/></linearGradient>
+      <clipPath id="clip"><rect width="800" height="380" rx="22"/></clipPath>
+    </defs>
+    <g clip-path="url(#clip)">
+      <rect width="800" height="380" fill="url(#sky)"/>
+      <circle cx="690" cy="92" r="${R + 16}" fill="rgba(255,216,138,.12)"/>
+      <circle cx="690" cy="92" r="${R}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="9"/>
+      <circle cx="690" cy="92" r="${R}" fill="none" stroke="#b8f5d0" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(pct * C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 690 92)"/>
+      <circle cx="690" cy="92" r="32" fill="#ffd88a"/>
+      <text x="690" y="99" text-anchor="middle" font-family="Space Grotesk, Inter, sans-serif" font-weight="700" font-size="22" fill="#5a3a00">${habDone}/${habTotal}</text>
+      <path d="M0,236 L80,182 L150,214 L250,146 L340,204 L420,160 L500,196 L600,150 L700,196 L800,160 L800,380 L0,380Z" fill="#5fae8a" opacity=".45"/>
+      <path d="M0,380 L0,318 C130,300 210,262 300,232 C390,200 470,150 560,96 C630,140 710,196 800,226 L800,380Z" fill="url(#peak)"/>
+      <path d="M560,96 C470,150 390,200 300,232 C210,262 130,300 0,318 L0,380 L360,380 C430,300 500,190 560,96Z" fill="#164c39"/>
+      <path d="M560,96 C630,140 710,196 800,226" fill="none" stroke="#8fe0b6" stroke-width="2.5" opacity=".8"/>
+      <path d="${trail}" fill="none" stroke="#f3efe2" stroke-width="3.5" stroke-dasharray="2 9" stroke-linecap="round" stroke-linejoin="round" opacity=".9"/>
+      <path d="M0,380 L0,350 C140,330 260,356 400,362 C560,370 680,346 800,352 L800,380Z" fill="#0c3326"/>
+      ${trees}${flags}
+    </g>
+  </svg>`;
+}
 function renderDashboard() {
   const all = trackers().flatMap(s => s.items.map(it => ({ s, it })));
   const active = all.filter(x => !isClosed(x.s, x.it)).length;
   const due = dueItems(14);
   const overdue = due.filter(d => d.days < 0).length;
   const due7 = due.filter(d => d.days >= 0 && d.days <= 7).length;
-  const habitSecs = state.sections.filter(s => s.type === 'habits');
-  const hTotal = habitSecs.reduce((a, s) => a + s.habits.length, 0);
-  const hDone = habitSecs.reduce((a, s) => a + s.habits.filter(h => habitDone(h, habitVal(s, h, today()))).length, 0);
-
+  const hs = state.sections.filter(s => s.type === 'habits');
+  const hTotal = hs.reduce((a, s) => a + s.habits.length, 0);
+  const hDone = hs.reduce((a, s) => a + doneCount(s, today()), 0);
+  const hr = new Date().getHours();
+  const greet = hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening';
+  let headline;
+  if (overdue) headline = `${plural(overdue, 'follow-up')} ${overdue === 1 ? 'is' : 'are'} overdue`;
+  else if (due7) headline = `${plural(due7, 'deadline')} this week`;
+  else if (active) headline = `${plural(active, 'application')} in motion`;
+  else if (hTotal && hDone === hTotal) headline = 'Every habit done today';
+  else headline = 'Add your first application and start the climb';
   const lb = state.settings.lastBackup;
-  const needBackup = all.length > 0 && (!lb || diffDays(lb.slice(0, 10), today()) > 14);
-  const notice = needBackup ? `<div class="notice"><span>Your data lives only in this browser. ${lb ? 'Last backup was ' + fmtDate(lb.slice(0, 10)) + '.' : 'You have not backed it up yet.'}</span><span class="spacer"></span><button class="btn small" data-act="export-json">Back up now</button></div>` : '';
-
+  const notice = mode === 'local' && all.length && (!lb || diffDays(lb.slice(0, 10), today()) > 14)
+    ? `<div class="notice"><span>This copy is saved in this browser only. ${lb ? 'Last backup ' + fmtDate(lb.slice(0, 10)) + '.' : 'No backup yet.'}</span><span class="spacer"></span><button class="btn sm" data-act="export-json">Back up now</button></div>` : '';
   const cards = state.sections.map(s => {
     if (s.type === 'habits') {
-      const rows = s.habits.map(h => `<div><span>${habitDone(h, habitVal(s, h, today())) ? '✓ ' : ''}${esc(h.name)}</span><b>${streak(s, h)}-day streak</b></div>`).join('');
-      const done = s.habits.filter(h => habitDone(h, habitVal(s, h, today()))).length;
-      return `<button class="card sec-card" data-act="go" data-page="section" data-id="${s.id}">
-        <div class="top"><span class="dot" style="background:${esc(s.color)}"></span>${esc(s.name)}</div>
-        <div class="big"><b>${done}/${s.habits.length}</b> done today</div>
-        <div class="stat-rows">${rows || '<div>No habits yet</div>'}</div></button>`;
+      return `<button class="card sc" style="--c:${esc(s.color)}" data-act="go" data-page="section" data-id="${esc(s.id)}">
+        <div class="hd"><h3>${esc(s.name)}</h3><b>${doneCount(s, today())}/${s.habits.length}</b><span>done today</span></div>
+        <div class="bd">${s.habits.map(h => `<div class="row"><span>${habitDone(h, habitVal(s, h, today())) ? '✓ ' : ''}${esc(h.name)}</span><b title="Current streak">${flameSvg} ${streak(s, h)}d</b></div>`).join('') || '<div class="row">No habits yet</div>'}</div></button>`;
     }
     const act = s.items.filter(it => !isClosed(s, it)).length;
-    const rows = s.statuses.map(st => {
-      const c = s.items.filter(it => statusOf(s, it).id === st.id).length;
-      return `<div><span>${esc(st.name)}</span><b>${c}</b></div>`;
-    }).join('');
-    return `<button class="card sec-card" data-act="go" data-page="section" data-id="${s.id}">
-      <div class="top"><span class="dot" style="background:${esc(s.color)}"></span>${esc(s.name)}</div>
-      <div class="big"><b>${act}</b> active · ${s.items.length} total${s.grouped ? ` · ${s.groups.length} ${esc(s.groupLabel.toLowerCase())}${s.groups.length === 1 ? '' : 's'}` : ''}</div>
-      <div class="stat-rows">${rows}</div></button>`;
+    const rows = s.statuses.filter(st => !st.closed).map(st => `<div class="row"><span>${esc(st.name)}</span><b>${s.items.filter(it => statusOf(s, it).id === st.id).length}</b></div>`).join('');
+    return `<button class="card sc" style="--c:${esc(s.color)}" data-act="go" data-page="section" data-id="${esc(s.id)}">
+      <div class="hd"><h3>${esc(s.name)}</h3><b>${act}</b><span>active of ${s.items.length}${s.grouped ? ` · ${plural(s.groups.length, (s.groupLabel || 'group').toLowerCase(), (s.groupLabel || 'group').toLowerCase().replace(/y$/, 'ie') + 's')}` : ''}</span></div>
+      <div class="bd">${rows}</div></button>`;
   }).join('');
-
-  const dueHtml = due.length ? due.slice(0, 12).map(d => {
+  const dueHtml = due.length ? due.slice(0, 10).map(d => {
     const info = dueInfo(d.date) || { cls: '', text: fmtDate(d.date) };
-    return `<div class="due-row" data-act="open-item" data-sec="${d.sec.id}" data-item="${d.it.id}">
-      <span class="dot" style="background:${esc(d.sec.color)}"></span>
-      <div class="what"><div><b>${esc(itemTitle(d.sec, d.it))}</b> <span class="muted">· ${esc(d.field.label)}</span></div>
-      <div class="muted small">${esc(d.sec.name)} · ${fmtDate(d.date)}</div></div>
-      <span class="badge ${info.cls}">${info.text}</span></div>`;
+    return `<div class="due" style="--c:${esc(d.sec.color)}" data-act="open-item" data-sec="${esc(d.sec.id)}" data-item="${esc(d.it.id)}">
+      <span class="dot"></span><div class="what"><div><b>${esc(itemTitle(d.sec, d.it))}</b> <span class="muted">· ${esc(d.field.label)}</span></div>
+      <div class="muted small">${esc(d.sec.name)} · ${fmtDate(d.date)}</div></div><span class="bdg ${info.cls}">${info.text}</span></div>`;
   }).join('') : '<div class="empty">Nothing due in the next 14 days.</div>';
-
   return `
-    <div class="page-head"><h1>Dashboard</h1><span class="sub">${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</span></div>
-    ${notice}
-    <div class="tiles">
-      <div class="card tile"><div class="label">Active entries</div><div class="value">${active}</div></div>
-      <div class="card tile"><div class="label">Due in next 7 days</div><div class="value">${due7}</div></div>
-      <div class="card tile"><div class="label">Overdue</div><div class="value" style="${overdue ? 'color:var(--critical)' : ''}">${overdue}</div></div>
-      <div class="card tile"><div class="label">Habits done today</div><div class="value">${hDone}/${hTotal}</div></div>
-    </div>
-    <div class="sec-grid">${cards}</div>
-    <div class="two-col">
-      <div class="card card-pad"><h3>Deadlines and follow-ups</h3><div class="due-list">${dueHtml}</div></div>
-      <div class="card card-pad">${weeklyChart()}</div>
+    <section class="hero"><div class="wrap">
+      <div>
+        <div class="greet">${greet} · ${new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+        <h1>${esc(headline)}</h1>
+        <div class="stats">
+          <div class="stat"><b>${active}</b><span>active entries</span></div>
+          <div class="stat ${overdue ? 'alert' : ''}"><b>${due7 + overdue}</b><span>due this week${overdue ? `, ${overdue} late` : ''}</span></div>
+          <div class="stat"><b>${hDone}/${hTotal}</b><span>habits today</span></div>
+        </div>
+      </div>
+      <div>${heroSvg(hDone, hTotal)}</div>
+    </div></section>
+    <div class="wrap">
+      ${notice}
+      <div class="secs">${cards}</div>
+      <div class="two">
+        <div class="card pad"><h3>Deadlines and follow-ups</h3>${dueHtml}</div>
+        <div class="card pad">${weeklyChart()}</div>
+      </div>
     </div>`;
 }
-
 function weeklyChart() {
-  const start = startOfWeek(new Date());
-  const weeks = [];
+  const start = startOfWeek(new Date()), weeks = [];
   for (let i = 7; i >= 0; i--) { const s = new Date(start); s.setDate(s.getDate() - 7 * i); weeks.push({ start: s, count: 0 }); }
   trackers().forEach(sec => {
     const af = sec.fields.find(f => f.role === 'applied' && f.type === 'date'); if (!af) return;
     sec.items.forEach(it => {
-      const v = it.values[af.id]; if (!v) return;
-      const d = parseYmd(v);
+      const v = it.values[af.id]; if (!v) return; const d = parseYmd(v);
       for (const w of weeks) { const e = new Date(w.start); e.setDate(e.getDate() + 7); if (d >= w.start && d < e) { w.count++; break; } }
     });
   });
-  const head = `<div style="display:flex;align-items:center;margin-bottom:10px"><h3 style="margin:0">Applications per week</h3><span class="spacer"></span>
+  const total = weeks.reduce((a, w) => a + w.count, 0);
+  const head = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;flex-wrap:wrap"><h3 style="margin:0">${plural(total, 'application')} in 8 weeks</h3><span class="spacer"></span>
     <div class="seg"><button class="${ui.chartTable ? '' : 'on'}" data-act="chart-mode" data-v="0">Chart</button><button class="${ui.chartTable ? 'on' : ''}" data-act="chart-mode" data-v="1">Table</button></div></div>`;
-  const note = `<div class="muted small" style="margin-top:6px">Counts entries by their "Date applied", last 8 weeks.</div>`;
-  if (ui.chartTable) {
-    return head + `<table class="data"><thead><tr><th>Week of</th><th>Applications</th></tr></thead><tbody>${weeks.map(w => `<tr><td>${fmtDate(ymd(w.start))}</td><td>${w.count}</td></tr>`).join('')}</tbody></table>` + note;
-  }
-  const W = 560, H = 210, pl = 30, pr = 8, pt = 12, pb = 28;
-  const max = Math.max(...weeks.map(w => w.count));
-  const step = Math.max(1, Math.ceil(max / 4));
-  const top = Math.max(step * 4, 4);
-  const iw = W - pl - pr, ih = H - pt - pb;
-  const slot = iw / weeks.length, bw = Math.min(28, slot * 0.5);
-  const y = v => pt + ih - (v / top) * ih;
-  let g = '';
-  for (let t = 0; t <= top; t += step) {
-    g += `<line x1="${pl}" x2="${W - pr}" y1="${y(t)}" y2="${y(t)}" stroke="var(--border)" stroke-width="1"/>`;
-    g += `<text x="${pl - 6}" y="${y(t) + 4}" text-anchor="end" font-size="11" fill="var(--text-2)">${t}</text>`;
-  }
-  weeks.forEach((w, i) => {
-    const cx = pl + slot * i + slot / 2, x = cx - bw / 2, y0 = y(0), yt = y(w.count), r = Math.min(4, bw / 2, y0 - yt);
-    if (w.count > 0) g += `<path d="M${x},${y0} V${yt + r} Q${x},${yt} ${x + r},${yt} H${x + bw - r} Q${x + bw},${yt} ${x + bw},${yt + r} V${y0} Z" fill="var(--accent)"/>`;
-    g += `<text x="${cx}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--text-2)">${fmtDate(ymd(w.start), false)}</text>`;
-    g += `<rect x="${pl + slot * i}" y="${pt}" width="${slot}" height="${ih}" fill="transparent" data-tip="Week of ${esc(fmtDate(ymd(w.start)))}: ${w.count} application${w.count === 1 ? '' : 's'}"/>`;
-  });
-  return head + `<div class="chart-wrap"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Applications per week, last 8 weeks">${g}</svg></div>` + note;
+  const note = `<div class="muted small" style="margin-top:8px">Counted by each entry's "Date applied", per week.</div>`;
+  if (ui.chartTable) return head + `<div class="scroll"><table class="data"><thead><tr><th>Week of</th><th>Applications</th></tr></thead><tbody>${weeks.map(w => `<tr><td>${fmtDate(ymd(w.start))}</td><td>${w.count}</td></tr>`).join('')}</tbody></table></div>` + note;
+  const max = Math.max(1, ...weeks.map(w => w.count)), narrow = window.innerWidth < 480;
+  return head + `<div class="bars" role="img" aria-label="Applications per week for the last 8 weeks">${weeks.map((w, i) => `<div class="bar" data-tip="Week of ${esc(fmtDate(ymd(w.start)))}: ${plural(w.count, 'application')}">
+    <span class="v">${w.count || ''}</span><i class="${w.count ? '' : 'z'}" style="height:${w.count ? Math.max(4, w.count / max * 100) : 1.5}%"></i><span class="x">${narrow && i % 2 ? '&nbsp;' : fmtDate(ymd(w.start), false)}</span></div>`).join('')}</div>` + note;
 }
 
-/* ---------- Tracker section ---------- */
+/* Tracker section */
 function renderSection(sec) {
   const f = ui.filter[sec.id] || (ui.filter[sec.id] = { q: '', status: '' });
-  const grp = ui.group[sec.id] || '';
-  let tabs = '';
-  if (sec.grouped) {
-    const cnt = gid => sec.items.filter(it => !gid || it.groupId === gid).length;
-    tabs = `<div class="tabs">
-      <button class="tab ${!grp ? 'on' : ''}" data-act="set-group" data-g="">All<span class="n">${cnt('')}</span></button>
-      ${sec.groups.map(g => `<button class="tab ${grp === g.id ? 'on' : ''}" data-act="set-group" data-g="${g.id}">${esc(g.name)}<span class="n">${cnt(g.id)}</span></button>`).join('')}
-      <button class="tab" data-act="add-group">+ Add ${esc(sec.groupLabel.toLowerCase())}</button></div>`;
-  }
+  const grp = ui.group[sec.id] || '', gl = (sec.groupLabel || 'group').toLowerCase();
+  const inGroup = sec.items.filter(it => !sec.grouped || !grp || it.groupId === grp);
+  const steps = sec.statuses.map(st => `<button class="step ${st.closed ? 'closed' : ''} ${f.status === st.id ? 'on' : ''}" data-act="step" data-s="${esc(st.id)}"><b>${inGroup.filter(it => statusOf(sec, it).id === st.id).length}</b><span>${esc(st.name)}</span></button>`).join('');
+  const tabs = sec.grouped ? `<div class="tabs">
+      <button class="tab ${!grp ? 'on' : ''}" data-act="set-group" data-g="">All<span class="n">${sec.items.length}</span></button>
+      ${sec.groups.map(g => `<button class="tab ${grp === g.id ? 'on' : ''}" data-act="set-group" data-g="${esc(g.id)}">${esc(g.name)}<span class="n">${sec.items.filter(it => it.groupId === g.id).length}</span></button>`).join('')}
+      <button class="tab" data-act="add-group">+ Add ${esc(gl)}</button></div>` : '';
   return `
-    <div class="page-head">
-      <h1><span class="dot" style="background:${esc(sec.color)};width:14px;height:14px"></span>${esc(sec.name)}</h1>
-      <span class="spacer"></span>
-      <button class="btn" data-act="sec-settings">Customize</button>
-      <button class="btn primary" data-act="new-item">+ Add entry</button>
-    </div>
-    ${tabs}
-    <div class="toolbar">
-      <input class="input" id="sec-q" type="search" placeholder="Filter…" value="${esc(f.q)}">
-      <select class="input" id="sec-status">
-        <option value="">All statuses</option>
-        <option value="__active" ${f.status === '__active' ? 'selected' : ''}>Active only</option>
-        ${sec.statuses.map(s => `<option value="${s.id}" ${f.status === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
-      </select>
-      <span class="spacer"></span>
-      <div class="seg"><button class="${sec.view !== 'kanban' ? 'on' : ''}" data-act="set-view" data-v="table">Table</button><button class="${sec.view === 'kanban' ? 'on' : ''}" data-act="set-view" data-v="kanban">Board</button></div>
-      <button class="btn" data-act="export-csv">Export CSV</button>
-    </div>
-    <div id="sec-body"></div>`;
+    <section class="band" style="--c:${esc(sec.color)}"><div class="wrap">
+      <div class="top"><h1>${esc(sec.name)}</h1><span class="spacer"></span>
+        <button class="btn" data-act="sec-settings">Customize</button>
+        <button class="btn pri" data-act="new-item">+ Add entry</button></div>
+      ${tabs}
+      <div class="steps">${steps}</div>
+    </div></section>
+    <div class="wrap" style="--c:${esc(sec.color)}">
+      <div class="bar-row">
+        <input class="input" id="sec-q" type="search" placeholder="Filter this section" value="${esc(f.q)}" aria-label="Filter this section">
+        <select class="input" id="sec-status" aria-label="Status filter">
+          <option value="">All statuses</option>
+          <option value="__active" ${f.status === '__active' ? 'selected' : ''}>Active only</option>
+          ${sec.statuses.map(s => `<option value="${esc(s.id)}" ${f.status === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
+        </select>
+        <div class="seg"><button class="${sec.view !== 'kanban' ? 'on' : ''}" data-act="set-view" data-v="table">Table</button><button class="${sec.view === 'kanban' ? 'on' : ''}" data-act="set-view" data-v="kanban">Board</button></div>
+        <button class="btn" data-act="export-csv">Export CSV</button>
+      </div>
+      <div id="sec-body"></div>
+    </div>`;
 }
-
 function filteredItems(sec) {
-  const f = ui.filter[sec.id] || { q: '', status: '' };
-  const grp = ui.group[sec.id] || '';
-  const q = f.q.trim().toLowerCase();
+  const f = ui.filter[sec.id] || { q: '', status: '' }, grp = ui.group[sec.id] || '', q = f.q.trim().toLowerCase();
   let list = sec.items.filter(it => {
     if (sec.grouped && grp && it.groupId !== grp) return false;
     if (f.status === '__active' && isClosed(sec, it)) return false;
     if (f.status && f.status !== '__active' && statusOf(sec, it).id !== f.status) return false;
-    if (q) {
-      const hay = Object.values(it.values).flat().join(' ') + ' ' + (it.timeline || []).map(t => t.text).join(' ');
-      if (!hay.toLowerCase().includes(q)) return false;
-    }
+    if (q) { const hay = Object.values(it.values).flat().join(' ') + ' ' + (it.timeline || []).map(t => t.text).join(' '); if (!hay.toLowerCase().includes(q)) return false; }
     return true;
   });
   const so = ui.sort[sec.id];
@@ -645,349 +757,294 @@ function filteredItems(sec) {
     const fld = sec.fields.find(x => x.id === so.f);
     const key = it => {
       if (so.f === '__status') return sec.statuses.indexOf(statusOf(sec, it));
-      if (so.f === '__group') return (sec.groups.find(g => g.id === it.groupId) || {}).name || '';
+      if (so.f === '__group') return ((sec.groups.find(g => g.id === it.groupId) || {}).name || '').toLowerCase();
       const v = it.values[so.f];
-      if (fld && fld.type === 'number') return Number(v) || 0;
+      if (fld && fld.type === 'number') return v === undefined ? '' : Number(v);
       if (fld && fld.type === 'checklist') return (v || []).length;
       return (v || '').toString().toLowerCase();
     };
-    list = list.slice().sort((a, b) => {
-      const ka = key(a), kb = key(b);
-      if (ka === kb) return 0;
-      if (ka === '' ) return 1; if (kb === '') return -1;
-      return (ka > kb ? 1 : -1) * so.dir;
-    });
-  } else {
-    list = list.slice().sort((a, b) => (b.created || '').localeCompare(a.created || ''));
-  }
+    list = list.slice().sort((a, b) => { const ka = key(a), kb = key(b); if (ka === kb) return 0; if (ka === '') return 1; if (kb === '') return -1; return (ka > kb ? 1 : -1) * so.dir; });
+  } else list = list.slice().sort((a, b) => (b.created || '').localeCompare(a.created || ''));
   return list;
 }
-
 function cellValue(sec, f, it) {
   const v = it.values[f.id];
-  if (v === undefined || v === '' || (Array.isArray(v) && !v.length && f.type !== 'checklist')) return '<span class="muted">–</span>';
+  if (f.type === 'checklist') { const n = (v || []).length, t = f.options.length; return `<span class="bdg ${n === t && t ? 'good' : ''}">${n}/${t}</span>`; }
+  if (v === undefined || v === '') return '<span class="muted">–</span>';
   switch (f.type) {
-    case 'date': {
-      const info = f.role === 'deadline' && !isClosed(sec, it) ? dueInfo(v) : null;
-      return `${fmtDate(v)}${info ? ` <span class="badge ${info.cls}">${info.text}</span>` : ''}`;
-    }
-    case 'url': return `<a href="${esc(v)}" target="_blank" rel="noopener" data-stop="1">Open ↗</a>`;
-    case 'checklist': {
-      const n = (v || []).length, t = f.options.length;
-      return `<span class="badge ${n === t && t ? 'good' : ''}">${n}/${t}</span>`;
-    }
+    case 'date': { const info = f.role === 'deadline' && !isClosed(sec, it) ? dueInfo(v) : null; return `${fmtDate(v)}${info ? ` <span class="bdg ${info.cls}">${info.text}</span>` : ''}`; }
+    case 'url': return safeUrl(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener" data-stop="1">Open ↗</a>` : esc(v);
     case 'number': return esc(Number(v).toLocaleString());
     default: return esc(v);
   }
 }
-function statusBadge(sec, it) {
-  const st = statusOf(sec, it);
-  return st ? `<span class="badge ${st.closed ? 'closed' : ''}">${st.closed ? '' : `<span class="dot" style="background:${esc(sec.color)};width:7px;height:7px"></span>`}${esc(st.name)}</span>` : '';
-}
-
+function statusBadge(sec, it) { const st = statusOf(sec, it); return st ? `<span class="bdg ${st.closed ? 'closed' : 'st'}" style="--c:${esc(sec.color)}">${st.closed ? '' : '<i></i>'}${esc(st.name)}</span>` : ''; }
 function renderSecBody(sec) {
   const body = $('#sec-body'); if (!body) return;
+  const gl = (sec.groupLabel || 'group').toLowerCase();
   if (sec.grouped && !sec.groups.length) {
-    body.innerHTML = `<div class="card empty">No ${esc(sec.groupLabel.toLowerCase())} added yet.<br><br><button class="btn primary" data-act="add-group">+ Add ${esc(sec.groupLabel.toLowerCase())}</button></div>`;
+    body.innerHTML = `<div class="card empty"><h3>No ${esc(gl)} yet</h3><p>Add a ${esc(gl)} to start tracking here.</p><button class="btn pri" data-act="add-group">+ Add ${esc(gl)}</button></div>`;
     return;
   }
   const list = filteredItems(sec);
   if (sec.view === 'kanban') { body.innerHTML = renderKanban(sec, list); return; }
-  const cols = sec.fields.filter(f => f.inTable);
-  const so = ui.sort[sec.id] || {};
-  const arrow = id => so.f === id ? (so.dir > 0 ? ' ▲' : ' ▼') : '';
-  const th = [];
-  cols.forEach((f, i) => {
-    th.push(`<th data-act="sort" data-f="${f.id}">${esc(f.label)}${arrow(f.id)}</th>`);
-    if (i === 0) {
-      th.push(`<th data-act="sort" data-f="__status">Status${arrow('__status')}</th>`);
-      if (sec.grouped && !ui.group[sec.id]) th.push(`<th data-act="sort" data-f="__group">${esc(sec.groupLabel)}${arrow('__group')}</th>`);
-    }
-  });
   if (!list.length) {
-    body.innerHTML = `<div class="card empty">${sec.items.length ? 'No entries match these filters.' : 'No entries yet. Click "+ Add entry" to start.'}</div>`;
+    body.innerHTML = sec.items.length ? `<div class="card empty">No entries match these filters.</div>`
+      : `<div class="card empty"><h3>Nothing here yet</h3><p>Add your first entry and its flag on the dashboard trail starts counting.</p><button class="btn pri" data-act="new-item">+ Add entry</button></div>`;
     return;
   }
+  const cols = sec.fields.filter(f => f.inTable), so = ui.sort[sec.id] || {};
+  const arrow = id => so.f === id ? (so.dir > 0 ? ' ▲' : ' ▼') : '';
+  const showGroup = sec.grouped && !ui.group[sec.id];
+  const th = [];
+  cols.forEach((f, i) => {
+    th.push(`<th data-act="sort" data-f="${esc(f.id)}">${esc(f.label)}${arrow(f.id)}</th>`);
+    if (i === 0) { th.push(`<th data-act="sort" data-f="__status">Status${arrow('__status')}</th>`); if (showGroup) th.push(`<th data-act="sort" data-f="__group">${esc(sec.groupLabel)}${arrow('__group')}</th>`); }
+  });
   const rows = list.map(it => {
-    const tds = [];
+    const td = [];
     cols.forEach((f, i) => {
-      tds.push(`<td class="${f.type === 'textarea' || f.type === 'text' ? 'trunc' : ''}">${i === 0 ? '<b>' : ''}${cellValue(sec, f, it)}${i === 0 ? '</b>' : ''}</td>`);
-      if (i === 0) {
-        tds.push(`<td>${statusBadge(sec, it)}</td>`);
-        if (sec.grouped && !ui.group[sec.id]) tds.push(`<td>${esc((sec.groups.find(g => g.id === it.groupId) || {}).name || '–')}</td>`);
-      }
+      td.push(`<td class="${['text', 'textarea'].includes(f.type) ? 'trunc' : ''}">${i === 0 ? '<b>' : ''}${cellValue(sec, f, it)}${i === 0 ? '</b>' : ''}</td>`);
+      if (i === 0) { td.push(`<td>${statusBadge(sec, it)}</td>`); if (showGroup) td.push(`<td>${esc((sec.groups.find(g => g.id === it.groupId) || {}).name || '–')}</td>`); }
     });
-    return `<tr data-act="open-item" data-sec="${sec.id}" data-item="${it.id}">${tds.join('')}</tr>`;
+    return `<tr data-act="open-item" data-sec="${esc(sec.id)}" data-item="${esc(it.id)}">${td.join('')}</tr>`;
   }).join('');
-  body.innerHTML = `<div class="card table-wrap"><table class="data"><thead><tr>${th.join('')}</tr></thead><tbody>${rows}</tbody></table></div>
-    <div class="muted small" style="margin-top:8px">${list.length} of ${sec.items.length} entries. Click a column to sort, click a row to edit.</div>`;
+  body.innerHTML = `<div class="card scroll"><table class="data stack"><thead><tr>${th.join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="muted small" style="margin-top:10px">${list.length} of ${entries(sec.items.length)}. Tap a column to sort, tap a row to edit.</div>`;
 }
-
 function renderKanban(sec, list) {
-  const deadlineF = sec.fields.filter(f => f.role === 'deadline' && f.type === 'date');
-  const checklistF = sec.fields.filter(f => f.type === 'checklist');
-  const cols = sec.statuses.map(st => {
+  const dl = sec.fields.filter(f => f.role === 'deadline' && f.type === 'date'), ck = sec.fields.filter(f => f.type === 'checklist');
+  const showGroup = sec.grouped && !ui.group[sec.id];
+  return `<div class="board">${sec.statuses.map((st, si) => {
     const items = list.filter(it => statusOf(sec, it).id === st.id);
-    const cards = items.map(it => {
-      const meta = [];
-      if (sec.grouped && !ui.group[sec.id]) { const g = sec.groups.find(g => g.id === it.groupId); if (g) meta.push(`<span class="badge">${esc(g.name)}</span>`); }
-      if (!st.closed) deadlineF.forEach(f => { const info = dueInfo(it.values[f.id]); if (info) meta.push(`<span class="badge ${info.cls}">${esc(f.label)}: ${info.text}</span>`); });
-      checklistF.forEach(f => { const n = (it.values[f.id] || []).length; meta.push(`<span class="badge ${n === f.options.length && n ? 'good' : ''}">${esc(f.label)} ${n}/${f.options.length}</span>`); });
-      const sub = itemSub(sec, it);
-      return `<div class="kcard" draggable="true" data-act="open-item" data-sec="${sec.id}" data-item="${it.id}">
-        <div class="t">${esc(itemTitle(sec, it))}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}
-        ${meta.length ? `<div class="m">${meta.join('')}</div>` : ''}</div>`;
-    }).join('');
-    return `<div class="col" data-drop="${st.id}"><div class="col-head"><span>${esc(st.name)}</span><span class="muted">${items.length}</span></div>${cards}</div>`;
-  }).join('');
-  return `<div class="board">${cols}</div><div class="muted small" style="margin-top:8px">Drag cards between columns to change status.</div>`;
+    return `<div class="col ${st.closed ? 'closed' : ''}" data-drop="${esc(st.id)}"><div class="col-h">${st.closed ? '' : '<span class="dot"></span>'}${esc(st.name)}<span class="n">${items.length}</span></div>
+      ${items.map(it => {
+        const meta = [];
+        if (showGroup) { const g = sec.groups.find(g => g.id === it.groupId); if (g) meta.push(`<span class="bdg">${esc(g.name)}</span>`); }
+        if (!st.closed) dl.forEach(f => { const info = dueInfo(it.values[f.id]); if (info) meta.push(`<span class="bdg ${info.cls}">${info.text}</span>`); });
+        ck.forEach(f => { const n = (it.values[f.id] || []).length; meta.push(`<span class="bdg ${n === f.options.length && n ? 'good' : ''}">${esc(f.label)} ${n}/${f.options.length}</span>`); });
+        const sub = itemSub(sec, it), prev = sec.statuses[si - 1], next = sec.statuses[si + 1];
+        return `<div class="k" draggable="true" data-act="open-item" data-sec="${esc(sec.id)}" data-item="${esc(it.id)}">
+          <div class="t">${esc(itemTitle(sec, it))}</div>${sub ? `<div class="s">${esc(sub)}</div>` : ''}
+          ${meta.length ? `<div class="m">${meta.join('')}</div>` : ''}
+          <div class="mv"><button class="btn sm" data-act="move" data-item="${esc(it.id)}" data-n="-1" ${prev ? '' : 'disabled'} aria-label="Move back">‹ ${prev ? esc(prev.name) : ''}</button><button class="btn sm" data-act="move" data-item="${esc(it.id)}" data-n="1" ${next ? '' : 'disabled'} aria-label="Move forward">${next ? esc(next.name) : ''} ›</button></div>
+        </div>`;
+      }).join('')}</div>`;
+  }).join('')}</div><div class="muted small">Drag cards between columns, or tap the arrows on a card.</div>`;
+}
+function moveItem(sec, it, statusId) {
+  if (!it || it.statusId === statusId) return;
+  const from = statusOf(sec, it).name;
+  it.statusId = statusId; it.timeline = it.timeline || [];
+  it.timeline.push({ id: uid(), date: today(), text: `Status: ${from} → ${statusOf(sec, it).name}` });
+  it.updated = new Date().toISOString();
+  save(); render();
 }
 
-/* ---------- Habits section ---------- */
+/* Habits */
+function ring(pct, big, small) {
+  const R = 58, C = 2 * Math.PI * R;
+  return `<div class="ring"><svg viewBox="0 0 140 140" aria-hidden="true"><circle class="tr" cx="70" cy="70" r="${R}"/><circle class="pg" cx="70" cy="70" r="${R}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - Math.min(1, pct))).toFixed(1)}"/></svg><div class="in"><b>${big}</b><span>${small}</span></div></div>`;
+}
 function renderHabits(sec) {
-  const date = ui.habitDate;
-  const isToday = date === today();
+  const date = ui.habitDate, isToday = date === today();
   const cards = sec.habits.map(h => {
-    const v = habitVal(sec, h, date);
-    const done = habitDone(h, v);
-    let control;
+    const v = habitVal(sec, h, date), ok = habitDone(h, v), st = streak(sec, h);
+    let r, control;
     if (h.kind === 'number') {
-      const pct = Math.min(100, (Number(v || 0) / (Number(h.target) || 1)) * 100);
-      control = `<div style="display:flex;gap:8px;align-items:center">
-          <input class="input" type="number" min="0" inputmode="numeric" data-act="habit-num" data-h="${h.id}" value="${v ?? ''}" placeholder="0" style="flex:1">
-          <span class="muted small">/ ${Number(h.target).toLocaleString()} ${esc(h.unit)}</span></div>
-        <div class="progress" role="progressbar" aria-valuenow="${Math.round(pct)}" aria-valuemin="0" aria-valuemax="100"><div style="width:${pct}%"></div></div>`;
+      r = ring(Number(v || 0) / (Number(h.target) || 1), Number(v || 0).toLocaleString(), `of ${Number(h.target).toLocaleString()} ${esc(h.unit)}`);
+      control = `<input class="input" type="number" min="0" inputmode="numeric" id="hn-${esc(h.id)}" data-act="habit-num" data-h="${esc(h.id)}" value="${v ?? ''}" placeholder="Enter ${esc(h.unit || 'amount')}" aria-label="${esc(h.name)} on ${fmtDate(date)}" style="text-align:center">`;
     } else {
-      control = `<button class="check-btn ${done ? 'done' : ''}" data-act="habit-toggle" data-h="${h.id}">${done ? '✓ Done' : 'Mark done'}</button>`;
+      r = ring(ok ? 1 : 0, ok ? '✓' : '–', ok ? 'done' : 'not yet');
+      control = `<button class="chk ${ok ? 'done' : ''}" data-act="habit-toggle" data-h="${esc(h.id)}">${ok ? '✓ Done' : 'Mark done'}</button>`;
     }
-    return `<div class="card habit">
-      <div class="name"><span>${esc(h.name)}</span>${done ? '<span class="badge good">✓ Done</span>' : ''}</div>
-      ${control}
-      <div class="meta"><span>Streak <b>${streak(sec, h)}</b> day${streak(sec, h) === 1 ? '' : 's'}</span><span>Last 7 days <b>${doneInLast(sec, h, 7)}/7</b></span><span>Last 30 <b>${doneInLast(sec, h, 30)}/30</b></span></div>
-    </div>`;
+    return `<div class="card habit"><h3>${esc(h.name)}</h3>${r}${control}
+      <div class="hmeta"><span class="flame">${flameSvg}${plural(st, 'day')}</span><span>7 days <b>${doneInLast(sec, h, 7)}/7</b></span><span>30 days <b>${doneInLast(sec, h, 30)}/30</b></span></div></div>`;
   }).join('');
-
-  // Week table: 7 days ending at selected date
   const days = []; for (let i = 6; i >= 0; i--) days.push(addDays(date, -i));
   const weekRows = sec.habits.map(h => `<tr><td>${esc(h.name)}</td>${days.map(d => {
-    const v = habitVal(sec, h, d), done = habitDone(h, v), fut = d > today();
-    const txt = fut ? '' : h.kind === 'number' ? (v ? Number(v).toLocaleString() : '–') : (done ? '✓' : '–');
-    return `<td class="cell ${done ? 'yes' : ''} ${d === date ? 'sel' : ''}" data-act="habit-date" data-d="${d}" title="${fmtDate(d)}">${txt}</td>`;
+    const v = habitVal(sec, h, d), ok = habitDone(h, v);
+    const txt = h.kind === 'number' ? (v ? Number(v).toLocaleString() : '–') : (ok ? '✓' : '–');
+    return `<td class="cell ${ok ? 'yes' : ''} ${d === date ? 'sel' : ''}" data-act="habit-date" data-d="${d}" title="${fmtDate(d)}">${txt}</td>`;
   }).join('')}</tr>`).join('');
-  const weekHead = days.map(d => `<th class="${d === date ? 'sel' : ''}">${parseYmd(d).toLocaleDateString(undefined, { weekday: 'short' })}<br><span class="muted small">${fmtDate(d, false)}</span></th>`).join('');
-
-  // 12-week heatmaps
-  const end = today();
-  const startD = ymd(startOfWeek(parseYmd(addDays(end, -7 * 11))));
+  const weekHead = days.map(d => `<th class="${d === date ? 'sel' : ''}">${parseYmd(d).toLocaleDateString(undefined, { weekday: 'short' })}<br>${parseYmd(d).getDate()}</th>`).join('');
+  const end = today(), startD = ymd(startOfWeek(parseYmd(addDays(end, -7 * 11)))), lastD = addDays(ymd(startOfWeek(parseYmd(end))), 6);
   const heat = sec.habits.map(h => {
     let cells = '';
-    const lastD = addDays(ymd(startOfWeek(parseYmd(end))), 6);
     for (let d = startD; d <= lastD; d = addDays(d, 1)) {
       if (d > end) { cells += '<i class="none"></i>'; continue; }
-      const done = habitDone(h, habitVal(sec, h, d));
-      cells += `<i class="${done ? 'on' : ''} ${d === date ? 'sel' : ''}" title="${fmtDate(d)}: ${done ? 'done' : 'not done'}"></i>`;
+      const ok = habitDone(h, habitVal(sec, h, d));
+      cells += `<i class="${ok ? 'on' : ''} ${d === date ? 'sel' : ''}" title="${fmtDate(d)}: ${ok ? 'done' : 'not done'}"></i>`;
     }
-    return `<div><div class="small" style="margin-bottom:6px;font-weight:600">${esc(h.name)}</div><div class="heat" style="--hc:${esc(sec.color)}">${cells}</div></div>`;
+    return `<div><div style="font-weight:600;margin-bottom:6px">${esc(h.name)}</div><div class="heat">${cells}</div></div>`;
   }).join('');
-
   return `
-    <div class="page-head">
-      <h1><span class="dot" style="background:${esc(sec.color)};width:14px;height:14px"></span>${esc(sec.name)}</h1>
-      <span class="spacer"></span>
-      <button class="btn" data-act="sec-settings">Customize</button>
-    </div>
-    <div class="toolbar">
-      <button class="btn" data-act="habit-shift" data-n="-1">◀</button>
-      <input class="input" type="date" id="habit-date" value="${date}" max="${today()}" style="min-width:0;width:auto">
-      <button class="btn" data-act="habit-shift" data-n="1" ${isToday ? 'disabled' : ''}>▶</button>
-      ${isToday ? '<span class="badge">Today</span>' : '<button class="btn" data-act="habit-date" data-d="' + today() + '">Back to today</button>'}
-    </div>
-    ${sec.habits.length ? `<div class="habit-cards">${cards}</div>` : '<div class="card empty">No habits yet. Click "Customize" to add some.</div>'}
-    ${sec.habits.length ? `<div class="two-col">
-      <div class="card card-pad"><h3>Week view</h3><div class="table-wrap"><table class="week"><thead><tr><th></th>${weekHead}</tr></thead><tbody>${weekRows}</tbody></table></div>
-        <div class="muted small" style="margin-top:8px">Click a day to edit it.</div></div>
-      <div class="card card-pad"><h3>Last 12 weeks</h3><div style="display:flex;flex-direction:column;gap:14px">${heat}</div>
-        <div class="muted small" style="margin-top:10px">Each square is a day (Mon at top). Filled means done.</div></div>
-    </div>` : ''}`;
+    <section class="band" style="--c:${esc(sec.color)}"><div class="wrap">
+      <div class="top"><h1>${esc(sec.name)}</h1><span class="spacer"></span><button class="btn" data-act="sec-settings">Customize</button></div>
+      <div class="steps"><div class="step" style="cursor:default"><b>${doneCount(sec, date)}/${sec.habits.length}</b><span>done ${isToday ? 'today' : 'on ' + fmtDate(date, false)}</span></div></div>
+      <div class="datebar">
+        <button class="btn" data-act="habit-shift" data-n="-1" aria-label="Previous day">◀</button>
+        <input class="input" type="date" id="habit-date" value="${date}" max="${today()}" aria-label="Day">
+        <button class="btn" data-act="habit-shift" data-n="1" ${isToday ? 'disabled' : ''} aria-label="Next day">▶</button>
+        ${isToday ? '' : `<button class="btn" data-act="habit-date" data-d="${today()}">Back to today</button>`}
+      </div>
+    </div></section>
+    <div class="wrap" style="--c:${esc(sec.color)}">
+      ${sec.habits.length ? `<div class="hgrid">${cards}</div>
+      <div class="two">
+        <div class="card pad"><h3>Week view</h3><div class="scroll"><table class="week"><thead><tr><th></th>${weekHead}</tr></thead><tbody>${weekRows}</tbody></table></div><div class="muted small" style="margin-top:8px">Tap a day to fill it in.</div></div>
+        <div class="card pad"><h3>Last 12 weeks</h3><div style="display:flex;flex-direction:column;gap:16px">${heat}</div><div class="muted small" style="margin-top:12px">Each square is a day, Monday at the top. Filled means done.</div></div>
+      </div>` : '<div class="card empty" style="margin-top:24px"><h3>No habits yet</h3><p>Tap Customize to add one.</p></div>'}
+    </div>`;
+}
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = document.createElement('div'); box.className = 'confetti';
+  const cs = ['#e8552d', '#b8f5d0', '#ffd88a', '#1d4ed8', '#15803d', '#be185d'];
+  box.innerHTML = Array.from({ length: 50 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cs[i % cs.length]};animation-delay:${Math.random() * .5}s;animation-duration:${1.2 + Math.random()}s"></i>`).join('');
+  document.body.appendChild(box); setTimeout(() => box.remove(), 2600);
 }
 
-/* ---------- Global search ---------- */
+/* Search */
 function renderSearch() {
-  const q = ui.q.trim().toLowerCase();
-  const res = [];
+  const q = ui.q.trim().toLowerCase(), res = [];
   trackers().forEach(sec => sec.items.forEach(it => {
-    const hay = Object.values(it.values).flat().join(' ') + ' ' + (it.timeline || []).map(t => t.text).join(' ') + ' ' + ((sec.groups || []).find(g => g.id === it.groupId) || {}).name;
+    const hay = Object.values(it.values).flat().join(' ') + ' ' + (it.timeline || []).map(t => t.text).join(' ') + ' ' + (((sec.groups || []).find(g => g.id === it.groupId) || {}).name || '');
     if (hay.toLowerCase().includes(q)) res.push({ sec, it });
   }));
-  const rows = res.map(({ sec, it }) => {
-    const g = sec.grouped ? (sec.groups.find(g => g.id === it.groupId) || {}).name : '';
-    return `<div class="due-row" data-act="open-item" data-sec="${sec.id}" data-item="${it.id}">
-      <span class="dot" style="background:${esc(sec.color)}"></span>
-      <div class="what"><div><b>${esc(itemTitle(sec, it))}</b> <span class="muted">${esc(itemSub(sec, it))}</span></div>
-      <div class="muted small">${esc(sec.name)}${g ? ' · ' + esc(g) : ''}</div></div>${statusBadge(sec, it)}</div>`;
-  }).join('');
-  return `<div class="page-head"><h1>Search</h1><span class="sub">${res.length} result${res.length === 1 ? '' : 's'} for "${esc(ui.q)}"</span></div>
-    <div class="card card-pad search-res">${rows || '<div class="empty">No matches.</div>'}</div>`;
+  return `<section class="band" style="--c:#0f3d2e"><div class="wrap"><div class="top"><h1>Search</h1></div><div class="steps"><div class="step" style="cursor:default"><b>${res.length}</b><span>matches for "${esc(ui.q)}"</span></div></div></div></section>
+    <div class="wrap"><div class="card pad" style="margin-top:24px">${res.map(({ sec, it }) => {
+      const g = sec.grouped ? (sec.groups.find(g => g.id === it.groupId) || {}).name : '';
+      return `<div class="due" style="--c:${esc(sec.color)}" data-act="open-item" data-sec="${esc(sec.id)}" data-item="${esc(it.id)}"><span class="dot"></span>
+        <div class="what"><div><b>${esc(itemTitle(sec, it))}</b> <span class="muted">${esc(itemSub(sec, it))}</span></div><div class="muted small">${esc(sec.name)}${g ? ' · ' + esc(g) : ''}</div></div>${statusBadge(sec, it)}</div>`;
+    }).join('') || '<div class="empty">No matches.</div>'}</div></div>`;
 }
 
-/* ---------- Modals ---------- */
-function openModal(html, wide = false) {
-  $('#modal-root').innerHTML = `<div class="backdrop" data-act="backdrop"><div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true">${html}</div></div>`;
-  const first = $('#modal-root').querySelector('input:not([type=checkbox]), select, textarea');
-  if (first) first.focus();
+/* ---------- Dialogs ---------- */
+function ask({ title, text = '', input = null, ok = 'OK', danger = false, cancel = 'Cancel' }) {
+  return new Promise(res => {
+    const root = $('#dialog-root');
+    root.innerHTML = `<div class="back top"><div class="modal dlg" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><div class="m-body"><h2 style="font-size:22px">${esc(title)}</h2>${text ? `<p>${esc(text)}</p>` : ''}${input !== null ? `<input class="input" id="dlg-in" value="${esc(input)}">` : ''}</div>
+      <div class="m-foot"><span class="spacer"></span>${cancel ? `<button class="btn" id="dlg-no">${esc(cancel)}</button>` : ''}<button class="btn ${danger ? 'dang-solid' : 'pri'}" id="dlg-ok">${esc(ok)}</button></div></div></div>`;
+    const done = v => { root.innerHTML = ''; ask.cancel = null; res(v); };
+    $('#dlg-ok').onclick = () => done(input !== null ? $('#dlg-in').value : true);
+    if (cancel) $('#dlg-no').onclick = () => done(input !== null ? null : false);
+    ask.cancel = () => done(input !== null ? null : false);
+    const inp = $('#dlg-in');
+    if (inp) { inp.focus(); inp.onkeydown = e => { if (e.key === 'Enter') $('#dlg-ok').click(); }; } else $('#dlg-ok').focus();
+  });
 }
-function closeModal() { $('#modal-root').innerHTML = ''; ctx = null; }
+function openModal(html, wide = false, color = '') {
+  $('#modal-root').innerHTML = `<div class="back" data-act="backdrop"><div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" style="${color ? '--c:' + esc(color) : ''}">${html}</div></div>`;
+}
+function closeModal() { $('#modal-root').innerHTML = ''; ctx = null; if (pendingRender) { pendingRender = false; render(); } }
 
-// Entry editor
+/* Entry editor */
 function openItem(secId, itemId) {
   const sec = secById(secId); if (!sec) return;
   let item, isNew = false;
-  if (itemId) item = clone(sec.items.find(i => i.id === itemId));
-  else {
-    isNew = true;
-    item = { id: uid(), statusId: sec.statuses[0]?.id, groupId: sec.grouped ? (ui.group[sec.id] || sec.groups[0]?.id) : null, values: {}, timeline: [], created: new Date().toISOString() };
-  }
-  if (!item) return;
+  if (itemId) { const found = sec.items.find(i => i.id === itemId); if (!found) return; item = clone(found); }
+  else { isNew = true; item = { id: uid(), statusId: sec.statuses[0] && sec.statuses[0].id, groupId: sec.grouped ? (ui.group[sec.id] || (sec.groups[0] && sec.groups[0].id)) : null, values: {}, timeline: [], created: new Date().toISOString() }; }
+  item.timeline = item.timeline || [];
   ctx = { kind: 'item', secId, item, isNew, origStatus: item.statusId };
   renderItemModal();
+  const first = $('#item-form [name^="f_"]'); if (first && isNew) first.focus();
 }
 function fieldInput(f, v) {
-  const name = `f_${f.id}`;
+  const n = `f_${esc(f.id)}`, idA = `id="${n}"`;
   switch (f.type) {
-    case 'textarea': return `<textarea class="input" name="${name}">${esc(v)}</textarea>`;
-    case 'select': return `<select class="input" name="${name}"><option value=""></option>${f.options.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}${v && !f.options.includes(v) ? `<option selected>${esc(v)}</option>` : ''}</select>`;
-    case 'checklist': return `<div class="checks">${f.options.map(o => `<label><input type="checkbox" name="${name}" value="${esc(o)}" ${(v || []).includes(o) ? 'checked' : ''}>${esc(o)}</label>`).join('') || '<span class="muted">No options. Add them in Customize.</span>'}</div>`;
-    case 'date': return `<input class="input" type="date" name="${name}" value="${esc(v)}">`;
-    case 'number': return `<input class="input" type="number" step="any" name="${name}" value="${esc(v)}">`;
-    case 'url': return `<input class="input" type="url" name="${name}" value="${esc(v)}" placeholder="https://">`;
-    default: return `<input class="input" type="text" name="${name}" value="${esc(v)}">`;
+    case 'textarea': return `<textarea class="input" ${idA} name="${n}">${esc(v)}</textarea>`;
+    case 'select': return `<select class="input" ${idA} name="${n}"><option value=""></option>${f.options.map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}${v && !f.options.includes(v) ? `<option selected>${esc(v)}</option>` : ''}</select>`;
+    case 'checklist': return `<div class="checks">${f.options.map(o => `<label><input type="checkbox" name="${n}" value="${esc(o)}" ${(v || []).includes(o) ? 'checked' : ''}>${esc(o)}</label>`).join('') || '<span class="muted">No options yet. Add them in Customize.</span>'}</div>`;
+    case 'date': return `<input class="input" type="date" ${idA} name="${n}" value="${esc(v)}">`;
+    case 'number': return `<input class="input" type="number" step="any" ${idA} name="${n}" value="${esc(v)}">`;
+    case 'url': return `<input class="input" type="url" ${idA} name="${n}" value="${esc(v)}" placeholder="https://">`;
+    default: return `<input class="input" type="text" ${idA} name="${n}" value="${esc(v)}">`;
   }
 }
 function renderItemModal() {
   const sec = secById(ctx.secId), it = ctx.item;
   const fields = sec.fields.map(f => `<label class="f ${['textarea', 'checklist'].includes(f.type) ? 'full' : ''}">${esc(f.label)}${fieldInput(f, it.values[f.id])}</label>`).join('');
-  const groupSel = sec.grouped ? `<label class="f">${esc(sec.groupLabel)}<select class="input" name="__group">${sec.groups.map(g => `<option value="${g.id}" ${g.id === it.groupId ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>` : '';
+  const groupSel = sec.grouped && sec.groups.length ? `<label class="f">${esc(sec.groupLabel)}<select class="input" id="f-group">${sec.groups.map(g => `<option value="${esc(g.id)}" ${g.id === it.groupId ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select></label>` : '';
   openModal(`
-    <div class="modal-head"><span class="dot" style="background:${esc(sec.color)}"></span><h2>${ctx.isNew ? 'New entry' : esc(itemTitle(sec, it))}</h2><button class="btn ghost" data-act="close">✕</button></div>
-    <form class="modal-body" id="item-form" onsubmit="return false">
-      <div class="form-grid">
-        <label class="f">Status<select class="input" name="__status">${sec.statuses.map(s => `<option value="${s.id}" ${s.id === it.statusId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
-        ${groupSel}
-        ${fields}
+    <div class="m-head"><h2>${ctx.isNew ? 'New entry · ' + esc(sec.name) : esc(itemTitle(sec, it))}</h2><button class="btn ghost" data-act="close" aria-label="Close">✕</button></div>
+    <form class="m-body" id="item-form" onsubmit="return false">
+      <div class="fgrid">
+        <label class="f">Status<select class="input" id="f-status">${sec.statuses.map(s => `<option value="${esc(s.id)}" ${s.id === it.statusId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+        ${groupSel}${fields}
       </div>
       <div>
-        <div style="font-weight:600;margin-bottom:8px">Activity</div>
-        <div style="display:flex;gap:8px;margin-bottom:10px">
-          <input class="input" type="date" id="tl-date" value="${today()}" style="width:auto">
-          <input class="input" id="tl-text" placeholder="Add a note, e.g. Phone screen with recruiter">
-          <button class="btn" data-act="tl-add" type="button">Add</button>
-        </div>
-        <div class="timeline" id="tl-list">${renderTimeline()}</div>
+        <div style="font-weight:700;margin-bottom:8px">Activity</div>
+        <div class="tl-add"><input class="input" type="date" id="tl-date" value="${today()}" aria-label="Note date"><input class="input" id="tl-text" placeholder="Add a note, e.g. phone screen with recruiter" aria-label="Note"><button class="btn" data-act="tl-add" type="button">Add</button></div>
+        <div class="tl" id="tl-list" style="margin-top:12px">${renderTimeline()}</div>
       </div>
     </form>
-    <div class="modal-foot">
-      ${ctx.isNew ? '' : '<button class="btn danger" data-act="item-delete">Delete</button>'}
-      <span class="spacer"></span>
-      <button class="btn" data-act="close">Cancel</button>
-      <button class="btn primary" data-act="item-save">Save</button>
-    </div>`);
+    <div class="m-foot">${ctx.isNew ? '' : '<button class="btn dang" data-act="item-delete">Delete</button>'}<span class="spacer"></span><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="item-save">Save</button></div>`, false, sec.color);
 }
 function renderTimeline() {
   const tl = (ctx.item.timeline || []).slice().sort((a, b) => b.date.localeCompare(a.date));
-  return tl.length ? tl.map(t => `<div class="tl-item"><span class="d">${fmtDate(t.date)}</span><span>${esc(t.text)}</span><button class="btn ghost small x" data-act="tl-del" data-id="${t.id}" title="Remove">✕</button></div>`).join('') : '<div class="muted small">No activity yet.</div>';
+  return tl.length ? tl.map(t => `<div class="tl-i"><span class="d">${fmtDate(t.date)}</span><span>${esc(t.text)}</span><button class="btn ghost sm x" data-act="tl-del" data-id="${esc(t.id)}" aria-label="Remove note">✕</button></div>`).join('') : '<div class="muted small">No activity yet.</div>';
 }
 function saveItem() {
   const sec = secById(ctx.secId), it = ctx.item, form = $('#item-form');
   sec.fields.forEach(f => {
-    if (f.type === 'checklist') it.values[f.id] = [...form.querySelectorAll(`[name="f_${f.id}"]:checked`)].map(x => x.value);
-    else {
-      const el = form.querySelector(`[name="f_${f.id}"]`); if (!el) return;
-      const v = el.value.trim();
-      if (v) it.values[f.id] = v; else delete it.values[f.id];
-    }
+    const nm = `f_${CSS.escape(f.id)}`;
+    if (f.type === 'checklist') it.values[f.id] = [...form.querySelectorAll(`[name="${nm}"]:checked`)].map(x => x.value);
+    else { const el = form.querySelector(`[name="${nm}"]`); if (!el) return; const v = el.value.trim(); if (v) it.values[f.id] = v; else delete it.values[f.id]; }
   });
-  it.statusId = form.querySelector('[name="__status"]').value;
-  const gs = form.querySelector('[name="__group"]'); if (gs) it.groupId = gs.value;
-  const td = today();
-  if (ctx.isNew) it.timeline.push({ id: uid(), date: td, text: `Added as "${statusOf(sec, it).name}"` });
-  else if (ctx.origStatus !== it.statusId) {
-    const from = sec.statuses.find(s => s.id === ctx.origStatus);
-    it.timeline.push({ id: uid(), date: td, text: `Status: ${from ? from.name : '?'} → ${statusOf(sec, it).name}` });
-  }
+  it.statusId = $('#f-status').value;
+  const gs = $('#f-group'); if (gs) it.groupId = gs.value;
+  if (ctx.isNew) it.timeline.push({ id: uid(), date: today(), text: `Added as "${statusOf(sec, it).name}"` });
+  else if (ctx.origStatus !== it.statusId) { const from = sec.statuses.find(s => s.id === ctx.origStatus); it.timeline.push({ id: uid(), date: today(), text: `Status: ${from ? from.name : '?'} → ${statusOf(sec, it).name}` }); }
   it.updated = new Date().toISOString();
-  const idx = sec.items.findIndex(x => x.id === it.id);
-  if (idx >= 0) sec.items[idx] = it; else sec.items.push(it);
-  save(); closeModal(); render();
+  const i = sec.items.findIndex(x => x.id === it.id);
+  if (i >= 0) sec.items[i] = it; else sec.items.push(it);
+  save(); closeModal(); render(); toast(i < 0 ? 'Entry added' : 'Saved');
 }
 
-// Section customization
-function openSecSettings(secId) {
-  const sec = secById(secId);
-  ctx = { kind: 'sec', secId, draft: clone(sec), tab: 'general' };
-  renderSecSettings();
-}
+/* Section customization */
+function openSecSettings(secId) { const sec = secById(secId); if (!sec) return; ctx = { kind: 'sec', secId, draft: clone(sec), tab: 'general' }; renderSecSettings(); }
 function renderSecSettings() {
   const d = ctx.draft;
-  const tabs = d.type === 'habits' ? [['general', 'General'], ['habits', 'Habits']] :
-    [['general', 'General'], ['fields', 'Fields'], ['statuses', 'Statuses'], ...(d.grouped ? [['groups', d.groupLabel + ' list']] : [])];
+  const tabs = d.type === 'habits' ? [['general', 'General'], ['habits', 'Habits']] : [['general', 'General'], ['fields', 'Fields'], ['statuses', 'Statuses'], ...(d.grouped ? [['groups', (d.groupLabel || 'Group') + ' list']] : [])];
+  const mv = (list, i, n) => `<button class="btn sm" data-act="mv" data-list="${list}" data-i="${i}" data-n="-1" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button><button class="btn sm" data-act="mv" data-list="${list}" data-i="${i}" data-n="1" ${i === n - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>`;
+  const del = (list, i) => `<button class="btn sm dang" data-act="rm" data-list="${list}" data-i="${i}">Delete</button>`;
+  const B = (list, i, key) => `data-bind="1" ${list ? `data-list="${list}" data-idx="${i}"` : ''} data-key="${key}"`;
   let body = '';
-  const mv = (list, i, n) => `<button class="btn small" data-act="mv" data-list="${list}" data-i="${i}" data-n="-1" ${i === 0 ? 'disabled' : ''}>↑</button><button class="btn small" data-act="mv" data-list="${list}" data-i="${i}" data-n="1" ${i === n - 1 ? 'disabled' : ''}>↓</button>`;
-  const del = (list, i) => `<button class="btn small danger" data-act="rm" data-list="${list}" data-i="${i}">Delete</button>`;
   if (ctx.tab === 'general') {
-    body = `<label class="f">Section name<input class="input" data-bind="1" data-key="name" value="${esc(d.name)}"></label>
-      <div class="f" style="font-size:12px;color:var(--text-2);font-weight:600">Color
-        <div class="swatches" style="margin-top:6px">${PALETTE.map(c => `<button class="swatch ${c === d.color ? 'on' : ''}" style="background:${c}" data-act="pick-color" data-c="${c}" title="${c}"></button>`).join('')}</div></div>
-      ${d.type === 'tracker' ? `
-        <label class="inline-check" style="font-size:13px;color:var(--text)"><input type="checkbox" data-bind="1" data-key="grouped" data-rerender="1" ${d.grouped ? 'checked' : ''}> Split this section into sub-tabs (for example by country)</label>
-        ${d.grouped ? `<label class="f">Sub-tab label<input class="input" data-bind="1" data-key="groupLabel" value="${esc(d.groupLabel)}" placeholder="Country"></label>` : ''}` : ''}
-      <div style="border-top:1px solid var(--border);padding-top:14px"><button class="btn danger" data-act="sec-delete">Delete this section</button></div>`;
+    body = `<label class="f">Section name<input class="input" id="sec-name" ${B('', 0, 'name')} value="${esc(d.name)}"></label>
+      <div><div class="small muted" style="font-weight:600;margin-bottom:8px">Color</div><div class="sw">${COLORS.map(c => `<button class="${c === d.color ? 'on' : ''}" style="background:${c}" data-act="pick-color" data-c="${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
+      ${d.type === 'tracker' ? `<label class="ic" style="color:var(--ink);font-size:15px"><input type="checkbox" id="sec-grouped" ${B('', 0, 'grouped')} data-rerender="1" ${d.grouped ? 'checked' : ''}> Split into sub-tabs, for example by country</label>
+        ${d.grouped ? `<label class="f">Sub-tab label<input class="input" id="sec-glabel" ${B('', 0, 'groupLabel')} value="${esc(d.groupLabel)}" placeholder="Country"></label>` : ''}` : ''}
+      <div style="border-top:1px solid var(--line);padding-top:16px"><button class="btn dang" data-act="sec-delete">Delete this section</button></div>`;
   } else if (ctx.tab === 'fields') {
-    body = d.fields.map((f, i) => `<div class="edit-row">
-      <div class="line">
-        <input class="input" data-bind="1" data-list="fields" data-idx="${i}" data-key="label" value="${esc(f.label)}" placeholder="Field name">
-        <select class="input" data-bind="1" data-list="fields" data-idx="${i}" data-key="type" data-rerender="1">
-          ${[['text', 'Text'], ['textarea', 'Long text'], ['number', 'Number'], ['date', 'Date'], ['url', 'Link'], ['select', 'Dropdown'], ['checklist', 'Checklist']].map(([v, l]) => `<option value="${v}" ${f.type === v ? 'selected' : ''}>${l}</option>`).join('')}
-        </select>
-        ${mv('fields', i, d.fields.length)}${del('fields', i)}
-      </div>
-      <div class="line">
-        <label class="inline-check"><input type="checkbox" data-bind="1" data-list="fields" data-idx="${i}" data-key="inTable" ${f.inTable ? 'checked' : ''}> Show as table column</label>
-        ${f.type === 'date' ? `<label class="inline-check">Use for <select class="input" style="padding:3px 6px" data-bind="1" data-list="fields" data-idx="${i}" data-key="role">
-          <option value="" ${!f.role ? 'selected' : ''}>nothing special</option>
-          <option value="deadline" ${f.role === 'deadline' ? 'selected' : ''}>deadline reminders</option>
-          <option value="applied" ${f.role === 'applied' ? 'selected' : ''}>applications-per-week chart</option></select></label>` : ''}
-      </div>
-      ${['select', 'checklist'].includes(f.type) ? `<label class="f">Options, one per line<textarea class="input" data-bind="1" data-list="fields" data-idx="${i}" data-key="options" rows="3">${esc(f.options.join('\n'))}</textarea></label>` : ''}
+    body = d.fields.map((f, i) => `<div class="er">
+      <div class="ln"><input class="input" id="fl-${i}" ${B('fields', i, 'label')} value="${esc(f.label)}" placeholder="Field name" aria-label="Field name">
+        <select class="input" id="ft-${i}" ${B('fields', i, 'type')} data-rerender="1" aria-label="Field type">${[['text', 'Text'], ['textarea', 'Long text'], ['number', 'Number'], ['date', 'Date'], ['url', 'Link'], ['select', 'Dropdown'], ['checklist', 'Checklist']].map(([v, l]) => `<option value="${v}" ${f.type === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        ${mv('fields', i, d.fields.length)}${del('fields', i)}</div>
+      <div class="ln"><label class="ic"><input type="checkbox" ${B('fields', i, 'inTable')} ${f.inTable ? 'checked' : ''}> Show as table column</label>
+        ${f.type === 'date' ? `<label class="ic">Use for <select class="input" style="min-height:36px;padding:4px 8px" ${B('fields', i, 'role')}><option value="" ${!f.role ? 'selected' : ''}>nothing special</option><option value="deadline" ${f.role === 'deadline' ? 'selected' : ''}>deadline reminders</option><option value="applied" ${f.role === 'applied' ? 'selected' : ''}>applications chart</option></select></label>` : ''}</div>
+      ${['select', 'checklist'].includes(f.type) ? `<label class="f">Options, one per line<textarea class="input" rows="3" ${B('fields', i, 'options')}>${esc(f.options.join('\n'))}</textarea></label>` : ''}
     </div>`).join('') + `<button class="btn" data-act="add-row" data-list="fields">+ Add field</button>`;
   } else if (ctx.tab === 'statuses') {
-    body = `<div class="muted small">Statuses are the stages an entry moves through. They become the columns on the Board view. Mark final outcomes like "Rejected" as closed so they drop out of active counts and reminders.</div>` +
-      d.statuses.map((s, i) => `<div class="edit-row"><div class="line">
-        <input class="input" data-bind="1" data-list="statuses" data-idx="${i}" data-key="name" value="${esc(s.name)}">
-        <label class="inline-check"><input type="checkbox" data-bind="1" data-list="statuses" data-idx="${i}" data-key="closed" ${s.closed ? 'checked' : ''}> Closed</label>
-        ${mv('statuses', i, d.statuses.length)}${d.statuses.length > 1 ? del('statuses', i) : ''}</div></div>`).join('') +
+    body = `<p class="small">Statuses are the stages an entry moves through, and the columns on the Board. Mark final outcomes such as Rejected as closed, so they leave active counts and reminders.</p>` +
+      d.statuses.map((s, i) => `<div class="er"><div class="ln"><input class="input" id="st-${i}" ${B('statuses', i, 'name')} value="${esc(s.name)}" aria-label="Status name"><label class="ic"><input type="checkbox" ${B('statuses', i, 'closed')} ${s.closed ? 'checked' : ''}> Closed</label>${mv('statuses', i, d.statuses.length)}${d.statuses.length > 1 ? del('statuses', i) : ''}</div></div>`).join('') +
       `<button class="btn" data-act="add-row" data-list="statuses">+ Add status</button>`;
   } else if (ctx.tab === 'groups') {
-    body = d.groups.map((g, i) => `<div class="edit-row"><div class="line">
-        <input class="input" data-bind="1" data-list="groups" data-idx="${i}" data-key="name" value="${esc(g.name)}">
-        <span class="muted small">${d.items.filter(it => it.groupId === g.id).length} entries</span>
-        ${mv('groups', i, d.groups.length)}${del('groups', i)}</div></div>`).join('') +
-      `<button class="btn" data-act="add-row" data-list="groups">+ Add ${esc(d.groupLabel.toLowerCase())}</button>`;
+    body = d.groups.map((g, i) => `<div class="er"><div class="ln"><input class="input" id="gr-${i}" ${B('groups', i, 'name')} value="${esc(g.name)}" aria-label="Name"><span class="small muted">${entries(d.items.filter(it => it.groupId === g.id).length)}</span>${mv('groups', i, d.groups.length)}${del('groups', i)}</div></div>`).join('') +
+      `<button class="btn" data-act="add-row" data-list="groups">+ Add ${esc((d.groupLabel || 'group').toLowerCase())}</button>`;
   } else if (ctx.tab === 'habits') {
-    body = d.habits.map((h, i) => `<div class="edit-row"><div class="line">
-        <input class="input" data-bind="1" data-list="habits" data-idx="${i}" data-key="name" value="${esc(h.name)}" placeholder="Habit name">
-        <select class="input" data-bind="1" data-list="habits" data-idx="${i}" data-key="kind" data-rerender="1">
-          <option value="check" ${h.kind === 'check' ? 'selected' : ''}>Yes / no</option>
-          <option value="number" ${h.kind === 'number' ? 'selected' : ''}>Number with target</option></select>
+    body = d.habits.map((h, i) => `<div class="er"><div class="ln"><input class="input" id="hb-${i}" ${B('habits', i, 'name')} value="${esc(h.name)}" placeholder="Habit name" aria-label="Habit name">
+        <select class="input" ${B('habits', i, 'kind')} data-rerender="1" aria-label="Habit type"><option value="check" ${h.kind === 'check' ? 'selected' : ''}>Yes or no</option><option value="number" ${h.kind === 'number' ? 'selected' : ''}>Number with target</option></select>
         ${mv('habits', i, d.habits.length)}${del('habits', i)}</div>
-        ${h.kind === 'number' ? `<div class="line"><label class="inline-check">Daily target <input class="input" type="number" min="1" style="width:110px" data-bind="1" data-list="habits" data-idx="${i}" data-key="target" value="${esc(h.target)}"></label>
-          <label class="inline-check">Unit <input class="input" style="width:110px" data-bind="1" data-list="habits" data-idx="${i}" data-key="unit" value="${esc(h.unit)}" placeholder="steps"></label></div>` : ''}
-      </div>`).join('') + `<button class="btn" data-act="add-row" data-list="habits">+ Add habit</button>`;
+      ${h.kind === 'number' ? `<div class="ln"><label class="ic">Daily target <input class="input" type="number" min="1" style="width:130px;flex:none" ${B('habits', i, 'target')} value="${esc(h.target)}"></label><label class="ic">Unit <input class="input" style="width:130px;flex:none" ${B('habits', i, 'unit')} value="${esc(h.unit)}" placeholder="steps"></label></div>` : ''}
+    </div>`).join('') + `<button class="btn" data-act="add-row" data-list="habits">+ Add habit</button>`;
   }
   openModal(`
-    <div class="modal-head"><h2>Customize: ${esc(d.name)}</h2><button class="btn ghost" data-act="close">✕</button></div>
+    <div class="m-head"><h2>Customize ${esc(d.name)}</h2><button class="btn ghost" data-act="close" aria-label="Close">✕</button></div>
     <div class="mtabs">${tabs.map(([k, l]) => `<button class="${ctx.tab === k ? 'on' : ''}" data-act="mtab" data-t="${k}">${esc(l)}</button>`).join('')}</div>
-    <div class="modal-body">${body}</div>
-    <div class="modal-foot"><span class="spacer"></span><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="sec-save">Save changes</button></div>`, true);
+    <div class="m-body">${body}</div>
+    <div class="m-foot"><span class="spacer"></span><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="sec-save">Save changes</button></div>`, true, d.color);
 }
 function bindSet(t) {
   const { list, idx, key } = t.dataset;
@@ -999,297 +1056,240 @@ function bindSet(t) {
 }
 function saveSecSettings() {
   const d = ctx.draft;
-  d.name = d.name.trim() || 'Untitled';
+  d.name = (d.name || '').trim() || 'Untitled';
   if (d.type === 'tracker') {
     d.groupLabel = (d.groupLabel || '').trim() || 'Group';
-    d.fields.forEach(f => { f.label = f.label.trim() || 'Field'; if (f.type !== 'date') f.role = ''; });
-    d.statuses.forEach(s => s.name = s.name.trim() || 'Status');
-    d.groups.forEach(g => g.name = g.name.trim() || 'Untitled');
+    d.fields.forEach(f => { f.label = (f.label || '').trim() || 'Field'; if (f.type !== 'date') f.role = ''; });
+    d.statuses.forEach(s => s.name = (s.name || '').trim() || 'Status');
+    d.groups.forEach(g => g.name = (g.name || '').trim() || 'Untitled');
     const ids = new Set(d.statuses.map(s => s.id));
     d.items.forEach(it => { if (!ids.has(it.statusId)) it.statusId = d.statuses[0].id; });
-    if (d.grouped && d.groups.length) {
-      const gids = new Set(d.groups.map(g => g.id));
-      d.items.forEach(it => { if (!gids.has(it.groupId)) it.groupId = d.groups[0].id; });
-    }
+    if (d.grouped && d.groups.length) { const g = new Set(d.groups.map(g => g.id)); d.items.forEach(it => { if (!g.has(it.groupId)) it.groupId = d.groups[0].id; }); }
     if (ui.group[d.id] && !d.groups.find(g => g.id === ui.group[d.id])) ui.group[d.id] = '';
-  } else {
-    d.habits.forEach(h => { h.name = h.name.trim() || 'Habit'; if (h.kind === 'number') h.target = Number(h.target) || 1; });
-  }
+  } else d.habits.forEach(h => { h.name = (h.name || '').trim() || 'Habit'; if (h.kind === 'number') h.target = Number(h.target) || 1; });
   const i = state.sections.findIndex(s => s.id === d.id);
-  state.sections[i] = d;
-  save(); closeModal(); render();
+  if (i >= 0) state.sections[i] = d;
+  save(); closeModal(); render(); toast('Changes saved');
 }
 
-// Global settings
+/* Settings */
 function openSettings() {
   ctx = { kind: 'settings' };
   const lb = state.settings.lastBackup;
   openModal(`
-    <div class="modal-head"><h2>Settings</h2><button class="btn ghost" data-act="close">✕</button></div>
-    <div class="modal-body">
-      <div><div style="font-weight:600;margin-bottom:6px">Appearance</div>
-        <div class="seg"><button class="${state.settings.theme !== 'dark' ? 'on' : ''}" data-act="set-theme" data-v="light">Light</button><button class="${state.settings.theme === 'dark' ? 'on' : ''}" data-act="set-theme" data-v="dark">Dark</button></div></div>
-      <div><div style="font-weight:600;margin-bottom:6px">Sections</div>
-        <div style="display:flex;flex-direction:column;gap:6px">
-        ${state.sections.map((s, i) => `<div class="edit-row" style="padding:8px 10px"><div class="line"><span class="dot" style="background:${esc(s.color)}"></span><span style="flex:1">${esc(s.name)} <span class="muted small">${s.type === 'habits' ? 'habit tracker' : 'tracker'}</span></span>
-          <button class="btn small" data-act="sec-move" data-i="${i}" data-n="-1" ${i === 0 ? 'disabled' : ''}>↑</button>
-          <button class="btn small" data-act="sec-move" data-i="${i}" data-n="1" ${i === state.sections.length - 1 ? 'disabled' : ''}>↓</button>
-          <button class="btn small" data-act="sec-settings-from" data-id="${s.id}">Customize</button></div></div>`).join('')}
-        </div>
-        <button class="btn" style="margin-top:8px" data-act="add-section">+ Add section</button></div>
-      <div><div style="font-weight:600;margin-bottom:6px">Your data</div>
-        <div class="muted small" style="margin-bottom:8px">Everything is saved in this browser only. Back up regularly, and use Restore to move your data to another computer or browser. Last backup: ${lb ? fmtDate(lb.slice(0, 10)) : 'never'}.</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn primary" data-act="export-json">Back up (download JSON)</button>
+    <div class="m-head"><h2>Settings and backup</h2><button class="btn ghost" data-act="close" aria-label="Close">✕</button></div>
+    <div class="m-body">
+      <div><div style="font-weight:700;margin-bottom:8px">Sections</div><div style="display:flex;flex-direction:column;gap:8px">
+        ${state.sections.map((s, i) => `<div class="er" style="--c:${esc(s.color)}"><div class="ln"><span class="dot"></span><span style="flex:1">${esc(s.name)} <span class="small muted">${s.type === 'habits' ? 'habit tracker' : 'tracker'}</span></span>
+          <button class="btn sm" data-act="sec-move" data-i="${i}" data-n="-1" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button><button class="btn sm" data-act="sec-move" data-i="${i}" data-n="1" ${i === state.sections.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
+          <button class="btn sm" data-act="sec-settings-from" data-id="${esc(s.id)}">Customize</button></div></div>`).join('')}
+      </div><button class="btn" style="margin-top:10px" data-act="add-section">+ Add section</button></div>
+      <div><div style="font-weight:700;margin-bottom:6px">Your data</div>
+        <p class="small">${mode === 'db' ? 'Saved to your Claude account, private to you, and synced to every device where you open this page.' : 'This copy is saved in this browser only.'} A backup file is a good extra copy. Last backup: ${lb ? fmtDate(lb.slice(0, 10)) : 'never'}.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn pri" data-act="export-json">Download backup</button>
           <button class="btn" data-act="import-json">Restore from backup</button>
-          <button class="btn danger" data-act="reset-all">Reset everything</button>
+          <button class="btn dang" data-act="reset-all">Reset everything</button>
         </div></div>
     </div>`);
 }
 function openAddSection() {
   ctx = { kind: 'addsec' };
   openModal(`
-    <div class="modal-head"><h2>Add section</h2><button class="btn ghost" data-act="close">✕</button></div>
-    <div class="modal-body">
+    <div class="m-head"><h2>Add section</h2><button class="btn ghost" data-act="close" aria-label="Close">✕</button></div>
+    <div class="m-body">
       <label class="f">Name<input class="input" id="ns-name" placeholder="e.g. Certifications"></label>
-      <label class="f">Type<select class="input" id="ns-type">
-        <option value="tracker">Tracker: entries with fields, statuses, table and board</option>
-        <option value="habits">Habit tracker: daily check-offs and streaks</option></select></label>
+      <label class="f">Type<select class="input" id="ns-type"><option value="tracker">Tracker: entries with fields, statuses, table and board</option><option value="habits">Habit tracker: daily check-offs and streaks</option></select></label>
     </div>
-    <div class="modal-foot"><span class="spacer"></span><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="create-section">Create</button></div>`);
+    <div class="m-foot"><span class="spacer"></span><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="create-section">Create</button></div>`);
+  $('#ns-name').focus();
 }
 function createSection() {
-  const name = $('#ns-name').value.trim() || 'New section';
-  const type = $('#ns-type').value;
-  const color = PALETTE[state.sections.length % PALETTE.length];
-  const sec = type === 'habits'
-    ? { id: uid(), type, name, color, habits: [], log: {} }
-    : { id: uid(), type, name, color, view: 'table', grouped: false, groupLabel: 'Group', groups: [],
-        statuses: [S('To do'), S('In progress'), S('Done'), S('Dropped', true)],
-        fields: [F('Title', 'text', { inTable: true }), F('Due date', 'date', { inTable: true, role: 'deadline' }), F('Link', 'url'), F('Notes', 'textarea')], items: [] };
+  const name = $('#ns-name').value.trim() || 'New section', type = $('#ns-type').value;
+  const color = COLORS[state.sections.length % COLORS.length];
+  const sec = type === 'habits' ? { id: uid(), type, name, color, habits: [], log: {} }
+    : { id: uid(), type, name, color, view: 'table', grouped: false, groupLabel: 'Group', groups: [], statuses: [S('To do'), S('In progress'), S('Done'), S('Dropped', true)], fields: [F('Title', 'text', { inTable: true }), F('Due date', 'date', { inTable: true, role: 'deadline' }), F('Link', 'url'), F('Notes', 'textarea')], items: [] };
   state.sections.push(sec); save(); closeModal();
-  ui.page = 'section'; ui.sectionId = sec.id; render();
-  openSecSettings(sec.id);
+  ui.page = 'section'; ui.sectionId = sec.id; render(); openSecSettings(sec.id);
 }
 
-/* ---------- Export / import ---------- */
-function download(name, text, type) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type }));
-  a.download = name; document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+/* Export / import */
+async function saveFile(filename, data, type) {
+  let dl = null;
+  try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (e) { dl = null; }
+  if (dl) {
+    try { await dl.save({ filename, data }); return true; }
+    catch (e) {
+      const c = e && e.code;
+      if (c === 'declined') return false;
+      if (c === 'host_unavailable') { toast('This app cannot save files. Open the page in a browser to download.'); return false; }
+      if (c === 'rate_limited') { toast('A download is already waiting for you.'); return false; }
+    }
+  }
+  if (mode === 'local') {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = filename;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); return true;
+  }
+  toast('Downloads are not available in this view.'); return false;
 }
-function exportJson() {
-  state.settings.lastBackup = new Date().toISOString(); save();
-  download(`progress-tracker-backup-${today()}.json`, JSON.stringify(state, null, 2), 'application/json');
-  render(); if (ctx && ctx.kind === 'settings') openSettings();
+async function exportJson() {
+  const ok = await saveFile(`progress-tracker-backup-${today()}.json`, JSON.stringify(state, null, 2), 'application/json');
+  if (ok) { state.settings.lastBackup = new Date().toISOString(); save(); if (ctx && ctx.kind === 'settings') openSettings(); else render(); }
 }
 function exportCsv(sec) {
   const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
   const head = [...sec.fields.map(f => f.label), 'Status', ...(sec.grouped ? [sec.groupLabel] : []), 'Created'];
-  const rows = sec.items.map(it => [
-    ...sec.fields.map(f => Array.isArray(it.values[f.id]) ? it.values[f.id].join('; ') : it.values[f.id]),
-    statusOf(sec, it)?.name, ...(sec.grouped ? [(sec.groups.find(g => g.id === it.groupId) || {}).name] : []), (it.created || '').slice(0, 10)]);
-  download(`${sec.name.replace(/[^\w-]+/g, '-').toLowerCase()}-${today()}.csv`, [head, ...rows].map(r => r.map(q).join(',')).join('\r\n'), 'text/csv');
+  const rows = sec.items.map(it => [...sec.fields.map(f => Array.isArray(it.values[f.id]) ? it.values[f.id].join('; ') : it.values[f.id]), (statusOf(sec, it) || {}).name, ...(sec.grouped ? [(sec.groups.find(g => g.id === it.groupId) || {}).name] : []), (it.created || '').slice(0, 10)]);
+  saveFile(`${sec.name.replace(/[^\w-]+/g, '-').toLowerCase()}-${today()}.csv`, [head, ...rows].map(r => r.map(q).join(',')).join('\r\n'), 'text/csv');
 }
 $('#import-file').addEventListener('change', e => {
   const file = e.target.files[0]; if (!file) return;
   const r = new FileReader();
-  r.onload = () => {
-    try {
-      const data = JSON.parse(r.result);
-      if (!data || !Array.isArray(data.sections)) throw new Error('not a tracker backup');
-      if (!confirm('Replace all current data with this backup?')) return;
-      state = data; state.settings = state.settings || { theme: 'light' };
-      save(); closeModal(); ui.page = 'dashboard'; render();
-    } catch (err) { alert('That file is not a valid Progress Tracker backup.'); }
+  r.onload = async () => {
     e.target.value = '';
+    let data;
+    try { data = JSON.parse(r.result); if (!data || !Array.isArray(data.sections)) throw 0; }
+    catch (err) { await ask({ title: 'Not a backup file', text: 'That file is not a Progress tracker backup.', cancel: '' }); return; }
+    if (state && !(await ask({ title: 'Replace all data?', text: 'Everything in the tracker now will be replaced with this backup.', ok: 'Replace', danger: true }))) return;
+    data.sections.forEach((s, i) => { if (!/^#[0-9a-f]{6}$/i.test(s.color || '')) s.color = COLORS[i % COLORS.length]; if (s.type === 'tracker') s.items = s.items || []; else s.log = s.log || {}; });
+    data.settings = { lastBackup: (data.settings || {}).lastBackup || null };
+    state = data; save(); closeModal(); ui.page = 'dashboard'; render(); toast('Backup restored');
   };
   r.readAsText(file);
 });
 
 /* ---------- Events ---------- */
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   if (e.target.closest('[data-stop]')) return;
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
   if (a === 'backdrop' && e.target !== el) return;
   const sec = secById(ui.sectionId);
   switch (a) {
-    case 'go':
-      ui.page = el.dataset.page; ui.sectionId = el.dataset.id || null;
-      ui.q = ''; $('#global-search').value = ''; ui.habitDate = today();
-      render(); window.scrollTo(0, 0); break;
-    case 'toggle-theme': state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark'; save(); render(); break;
-    case 'set-theme': state.settings.theme = el.dataset.v; save(); render(); openSettings(); break;
-    case 'open-settings': openSettings(); break;
+    case 'go': ui.page = el.dataset.page; ui.sectionId = el.dataset.id || null; ui.q = ''; $('#gsearch').value = ''; ui.habitDate = today(); render(); window.scrollTo(0, 0); break;
+    case 'welcome-start': state = defaults(); save(); ui.page = 'dashboard'; render(); break;
+    case 'open-settings': if (state) openSettings(); break;
     case 'add-section': openAddSection(); break;
     case 'create-section': createSection(); break;
     case 'export-json': exportJson(); break;
     case 'import-json': $('#import-file').click(); break;
     case 'reset-all':
-      if (confirm('Delete ALL data and restore the default sections? This cannot be undone. Back up first if unsure.')) {
-        state = defaults(); save(); closeModal(); ui.page = 'dashboard'; render();
-      } break;
-    case 'sec-move': {
-      const i = +el.dataset.i, j = i + +el.dataset.n;
-      [state.sections[i], state.sections[j]] = [state.sections[j], state.sections[i]];
-      save(); render(); openSettings(); break;
-    }
+      if (await ask({ title: 'Reset everything?', text: 'This deletes all entries and habits and restores the five starting sections. Download a backup first if you are unsure.', ok: 'Delete everything', danger: true })) { state = defaults(); save(); closeModal(); ui.page = 'dashboard'; render(); }
+      break;
+    case 'sec-move': { const i = +el.dataset.i, j = i + +el.dataset.n; [state.sections[i], state.sections[j]] = [state.sections[j], state.sections[i]]; save(); render(); openSettings(); break; }
     case 'sec-settings-from': openSecSettings(el.dataset.id); break;
     case 'chart-mode': ui.chartTable = el.dataset.v === '1'; render(); break;
     case 'close': case 'backdrop': closeModal(); break;
-
-    // section page
     case 'set-group': ui.group[sec.id] = el.dataset.g; render(); break;
     case 'add-group': {
-      const name = prompt(`New ${sec.groupLabel.toLowerCase()} name:`);
+      const name = await ask({ title: `Add ${(sec.groupLabel || 'group').toLowerCase()}`, input: '', ok: 'Add' });
       if (name && name.trim()) { const g = { id: uid(), name: name.trim() }; sec.groups.push(g); ui.group[sec.id] = g.id; save(); render(); }
       break;
     }
+    case 'step': { const f = ui.filter[sec.id]; f.status = f.status === el.dataset.s ? '' : el.dataset.s; render(); break; }
     case 'set-view': sec.view = el.dataset.v; save(); render(); break;
-    case 'sort': {
-      const cur = ui.sort[sec.id];
-      ui.sort[sec.id] = cur && cur.f === el.dataset.f ? (cur.dir === 1 ? { f: cur.f, dir: -1 } : null) : { f: el.dataset.f, dir: 1 };
-      renderSecBody(sec); break;
-    }
+    case 'sort': { const cur = ui.sort[sec.id]; ui.sort[sec.id] = cur && cur.f === el.dataset.f ? (cur.dir === 1 ? { f: cur.f, dir: -1 } : null) : { f: el.dataset.f, dir: 1 }; renderSecBody(sec); break; }
     case 'export-csv': exportCsv(sec); break;
     case 'new-item': openItem(sec.id, null); break;
     case 'open-item': openItem(el.dataset.sec, el.dataset.item); break;
+    case 'move': { const it = sec.items.find(i => i.id === el.dataset.item); if (!it) break; const idx = sec.statuses.indexOf(statusOf(sec, it)) + +el.dataset.n; if (sec.statuses[idx]) moveItem(sec, it, sec.statuses[idx].id); break; }
     case 'sec-settings': openSecSettings(sec.id); break;
-
-    // item modal
-    case 'tl-add': {
-      const text = $('#tl-text').value.trim(); if (!text) return;
-      ctx.item.timeline.push({ id: uid(), date: $('#tl-date').value || today(), text });
-      $('#tl-text').value = ''; $('#tl-list').innerHTML = renderTimeline(); break;
-    }
+    case 'tl-add': { const text = $('#tl-text').value.trim(); if (!text) return; ctx.item.timeline.push({ id: uid(), date: $('#tl-date').value || today(), text }); $('#tl-text').value = ''; $('#tl-list').innerHTML = renderTimeline(); break; }
     case 'tl-del': ctx.item.timeline = ctx.item.timeline.filter(t => t.id !== el.dataset.id); $('#tl-list').innerHTML = renderTimeline(); break;
     case 'item-save': saveItem(); break;
     case 'item-delete': {
-      if (!confirm('Delete this entry?')) return;
-      const s = secById(ctx.secId); s.items = s.items.filter(i => i.id !== ctx.item.id); save(); closeModal(); render(); break;
+      if (!(await ask({ title: 'Delete this entry?', text: `"${itemTitle(secById(ctx.secId), ctx.item)}" and its activity will be removed.`, ok: 'Delete', danger: true }))) return;
+      const s = secById(ctx.secId); s.items = s.items.filter(i => i.id !== ctx.item.id); save(); closeModal(); render(); toast('Entry deleted'); break;
     }
-
-    // section settings modal
     case 'mtab': ctx.tab = el.dataset.t; renderSecSettings(); break;
     case 'pick-color': ctx.draft.color = el.dataset.c; renderSecSettings(); break;
-    case 'mv': {
-      const l = ctx.draft[el.dataset.list], i = +el.dataset.i, j = i + +el.dataset.n;
-      [l[i], l[j]] = [l[j], l[i]]; renderSecSettings(); break;
-    }
+    case 'mv': { const l = ctx.draft[el.dataset.list], i = +el.dataset.i, j = i + +el.dataset.n; [l[i], l[j]] = [l[j], l[i]]; renderSecSettings(); break; }
     case 'rm': {
       const list = el.dataset.list, i = +el.dataset.i, item = ctx.draft[list][i];
       if (list === 'groups') {
         const n = ctx.draft.items.filter(it => it.groupId === item.id).length;
-        if (n && !confirm(`Delete "${item.name}" and its ${n} entries?`)) return;
+        if (n && !(await ask({ title: `Delete ${item.name}?`, text: `Its ${entries(n)} will be deleted too.`, ok: 'Delete', danger: true }))) return;
         ctx.draft.items = ctx.draft.items.filter(it => it.groupId !== item.id);
       } else if (list === 'statuses') {
-        const n = ctx.draft.items.filter(it => it.statusId === item.id).length;
-        if (n && !confirm(`${n} entries use "${item.name}". They will move to "${ctx.draft.statuses.find(s => s.id !== item.id).name}". Continue?`)) return;
+        const n = ctx.draft.items.filter(it => it.statusId === item.id).length, to = ctx.draft.statuses.find(s => s.id !== item.id);
+        if (n && !(await ask({ title: `Delete status ${item.name}?`, text: `${entries(n)} will move to "${to.name}".`, ok: 'Delete', danger: true }))) return;
       } else if (list === 'habits') {
-        if (!confirm(`Delete habit "${item.name}" and its history?`)) return;
+        if (!(await ask({ title: `Delete habit ${item.name}?`, text: 'Its history will be hidden.', ok: 'Delete', danger: true }))) return;
       } else if (list === 'fields') {
-        if (!confirm(`Delete field "${item.label}"? Values stored in it will be hidden.`)) return;
+        if (!(await ask({ title: `Delete field ${item.label}?`, text: 'Values stored in this field will be hidden.', ok: 'Delete', danger: true }))) return;
       }
       ctx.draft[list].splice(i, 1);
-      if (list === 'statuses') { const first = ctx.draft.statuses[0].id, ids = new Set(ctx.draft.statuses.map(s => s.id)); ctx.draft.items.forEach(it => { if (!ids.has(it.statusId)) it.statusId = first; }); }
+      if (list === 'statuses') { const ids = new Set(ctx.draft.statuses.map(s => s.id)); ctx.draft.items.forEach(it => { if (!ids.has(it.statusId)) it.statusId = ctx.draft.statuses[0].id; }); }
       renderSecSettings(); break;
     }
     case 'add-row': {
       const list = el.dataset.list;
       if (list === 'fields') ctx.draft.fields.push(F('New field', 'text'));
       if (list === 'statuses') ctx.draft.statuses.push(S('New status'));
-      if (list === 'groups') ctx.draft.groups.push({ id: uid(), name: 'New ' + ctx.draft.groupLabel.toLowerCase() });
+      if (list === 'groups') ctx.draft.groups.push({ id: uid(), name: 'New ' + (ctx.draft.groupLabel || 'group').toLowerCase() });
       if (list === 'habits') ctx.draft.habits.push({ id: uid(), name: 'New habit', kind: 'check', target: 1, unit: '' });
       renderSecSettings();
-      const rows = document.querySelectorAll('.modal .edit-row'); const last = rows[rows.length - 1];
+      const rows = document.querySelectorAll('.modal .er'), last = rows[rows.length - 1];
       if (last) { const inp = last.querySelector('input'); inp.focus(); inp.select(); }
       break;
     }
     case 'sec-save': saveSecSettings(); break;
-    case 'sec-delete': {
-      if (!confirm(`Delete the section "${ctx.draft.name}" and everything in it? This cannot be undone.`)) return;
+    case 'sec-delete':
+      if (!(await ask({ title: `Delete ${ctx.draft.name}?`, text: 'The section and everything in it will be removed. This cannot be undone.', ok: 'Delete section', danger: true }))) return;
       state.sections = state.sections.filter(s => s.id !== ctx.draft.id); save(); closeModal(); ui.page = 'dashboard'; render(); break;
-    }
-
-    // habits
     case 'habit-toggle': {
-      const h = sec.habits.find(h => h.id === el.dataset.h);
-      setHabit(sec, h, ui.habitDate, habitDone(h, habitVal(sec, h, ui.habitDate)) ? null : true); render(); break;
+      const h = sec.habits.find(h => h.id === el.dataset.h), before = doneCount(sec, ui.habitDate);
+      setHabit(sec, h, ui.habitDate, habitDone(h, habitVal(sec, h, ui.habitDate)) ? null : true); render();
+      if (doneCount(sec, ui.habitDate) === sec.habits.length && sec.habits.length > before) confetti();
+      break;
     }
-    case 'habit-shift': {
-      const nd = addDays(ui.habitDate, +el.dataset.n); if (nd > today()) return;
-      ui.habitDate = nd; render(); break;
-    }
+    case 'habit-shift': { const nd = addDays(ui.habitDate, +el.dataset.n); if (nd > today()) return; ui.habitDate = nd; render(); break; }
     case 'habit-date': if (el.dataset.d <= today()) { ui.habitDate = el.dataset.d; render(); } break;
   }
 });
-
 document.addEventListener('input', e => {
   const t = e.target;
-  if (t.id === 'global-search') {
-    ui.q = t.value;
-    if (ui.q.trim()) { ui.page = 'search'; render(); }
-    else { ui.page = 'dashboard'; render(); }
-    return;
-  }
+  if (t.id === 'gsearch') { if (!state) return; ui.q = t.value; ui.page = ui.q.trim() ? 'search' : 'dashboard'; render(); return; }
   if (t.id === 'sec-q') { ui.filter[ui.sectionId].q = t.value; renderSecBody(secById(ui.sectionId)); return; }
   if (t.dataset.bind && ctx && ctx.draft && !t.dataset.rerender && t.type !== 'checkbox') bindSet(t);
 });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'sec-status') { ui.filter[ui.sectionId].status = t.value; renderSecBody(secById(ui.sectionId)); return; }
+  if (t.id === 'sec-status') { ui.filter[ui.sectionId].status = t.value; render(); return; }
   if (t.id === 'habit-date') { if (t.value && t.value <= today()) { ui.habitDate = t.value; render(); } return; }
   if (t.dataset.act === 'habit-num') {
-    const sec = secById(ui.sectionId), h = sec.habits.find(h => h.id === t.dataset.h);
-    const v = t.value === '' ? null : Math.max(0, Number(t.value));
-    setHabit(sec, h, ui.habitDate, v); render(); return;
+    const sec = secById(ui.sectionId), h = sec.habits.find(h => h.id === t.dataset.h), before = doneCount(sec, ui.habitDate);
+    setHabit(sec, h, ui.habitDate, t.value === '' ? null : Math.max(0, Number(t.value))); render();
+    if (doneCount(sec, ui.habitDate) === sec.habits.length && sec.habits.length > before) confetti();
+    return;
   }
   if (t.dataset.bind && ctx && ctx.draft) { bindSet(t); if (t.dataset.rerender) renderSecSettings(); }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && $('#modal-root').innerHTML) closeModal();
+  if (e.key === 'Escape') { if ($('#dialog-root').innerHTML) { if (ask.cancel) ask.cancel(); } else if ($('#modal-root').innerHTML) closeModal(); }
   if (e.key === 'Enter' && e.target.id === 'tl-text') { e.preventDefault(); $('[data-act="tl-add"]').click(); }
   if (e.key === 'Enter' && e.target.id === 'ns-name') createSection();
+  if (e.key === 'Enter' && e.target.dataset && e.target.dataset.act === 'habit-num') e.target.blur();
 });
-
-// Drag and drop for the board
 let dragId = null;
-document.addEventListener('dragstart', e => {
-  const c = e.target.closest && e.target.closest('.kcard'); if (!c) return;
-  dragId = c.dataset.item; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move';
-  e.dataTransfer.setData('text/plain', dragId);
-});
-document.addEventListener('dragend', e => { const c = e.target.closest && e.target.closest('.kcard'); if (c) c.classList.remove('dragging'); document.querySelectorAll('.col').forEach(c => c.classList.remove('drag-over')); });
-document.addEventListener('dragover', e => {
-  const col = e.target.closest && e.target.closest('[data-drop]'); if (!col || !dragId) return;
-  e.preventDefault(); document.querySelectorAll('.col').forEach(c => c.classList.toggle('drag-over', c === col));
-});
+document.addEventListener('dragstart', e => { const c = e.target.closest && e.target.closest('.k'); if (!c) return; dragId = c.dataset.item; c.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); });
+document.addEventListener('dragend', e => { const c = e.target.closest && e.target.closest('.k'); if (c) c.classList.remove('drag'); document.querySelectorAll('.col').forEach(c => c.classList.remove('over')); });
+document.addEventListener('dragover', e => { const col = e.target.closest && e.target.closest('[data-drop]'); if (!col || !dragId) return; e.preventDefault(); document.querySelectorAll('.col').forEach(c => c.classList.toggle('over', c === col)); });
 document.addEventListener('drop', e => {
   const col = e.target.closest && e.target.closest('[data-drop]'); if (!col || !dragId) return;
-  e.preventDefault();
-  const sec = secById(ui.sectionId), it = sec.items.find(i => i.id === dragId); dragId = null;
-  if (!it || it.statusId === col.dataset.drop) { render(); return; }
-  const from = statusOf(sec, it).name;
-  it.statusId = col.dataset.drop;
-  it.timeline = it.timeline || [];
-  it.timeline.push({ id: uid(), date: today(), text: `Status: ${from} → ${statusOf(sec, it).name}` });
-  it.updated = new Date().toISOString();
-  save(); render();
+  e.preventDefault(); const sec = secById(ui.sectionId), it = sec.items.find(i => i.id === dragId); dragId = null;
+  if (it && it.statusId !== col.dataset.drop) moveItem(sec, it, col.dataset.drop); else render();
 });
-
-// Chart tooltip
 const tip = $('#tip');
 document.addEventListener('mousemove', e => {
   const t = e.target.closest && e.target.closest('[data-tip]');
   if (!t) { tip.style.display = 'none'; return; }
   tip.textContent = t.dataset.tip; tip.style.display = 'block';
-  tip.style.left = Math.min(e.clientX + 12, window.innerWidth - tip.offsetWidth - 8) + 'px';
-  tip.style.top = (e.clientY - 34) + 'px';
+  tip.style.left = Math.min(e.clientX + 12, window.innerWidth - tip.offsetWidth - 8) + 'px'; tip.style.top = (e.clientY - 36) + 'px';
 });
 
-render();
+boot();
+}
 </script>
 </body>
 </html>
